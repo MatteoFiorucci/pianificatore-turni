@@ -129,7 +129,7 @@
     .rp-foot { text-align:right; font-weight:700; font-size:11px; margin-top:6px; }
     .rp-preview .rp-sheet { min-width:900px; }
     .rp-ore .rp-table th:first-child { width:22%; }
-    .rp-ore .rp-table td { height:22px; font-size:12px; }
+    .rp-ore .rp-table td { height:19px; font-size:11.5px; padding:1px 3px; }
     .rp-ore .rp-table tr.rp-grp td { border:0; text-align:left; font-weight:700; padding-top:10px; height:auto; }
     .rp-ore .rp-table tr.rp-sum td { font-weight:700; border-top:2.5px solid #000; }
     .rp-ore .rp-table td.rp-tot { font-weight:700; }
@@ -140,6 +140,7 @@
     #rp-print { display:none; }
     @page riep { size: A4 landscape; margin: 8mm; }
     @media print {
+      html, body.rp-printing { background:#fff !important; }
       body.rp-printing > *:not(#rp-print) { display:none !important; }
       body.rp-printing #rp-print { display:block; }
       #rp-print .rp-sheet { page: riep; break-after: page; border:0; padding:0; margin:0; max-width:none; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
@@ -162,11 +163,26 @@
       <div class="rp-preview" style="overflow:auto;max-height:65vh;background:#f3f4f6;padding:10px">${vis.map((t) => htmlDi(t, h)).join('')}</div>`);
     const m = document.querySelector('#modal .modal'); if (m) m.classList.add('rp-modal');
   }
+  /**
+   * Ogni foglio deve stare in UNA pagina A4 orizzontale (297×210 mm, margini 8 mm → 281×194 mm):
+   * si misura il foglio alla larghezza della pagina e, se è più alto, lo si rimpicciolisce quanto basta.
+   */
+  function adatta(div) {
+    const MM = 96 / 25.4, W = 281 * MM, H = 194 * MM * 0.9; // 10% di margine: in stampa caratteri e righe vengono un po' diversi
+    div.style.cssText = `display:block;position:absolute;left:-20000px;top:0;width:${W}px`;
+    for (const sh of div.querySelectorAll('.rp-sheet')) {
+      sh.style.zoom = ''; sh.style.padding = '0'; sh.style.margin = '0'; sh.style.border = '0'; sh.style.maxWidth = 'none';
+      const hgt = sh.getBoundingClientRect().height;
+      if (hgt > H) sh.style.zoom = String(Math.floor((H / hgt) * 1000) / 1000);
+    }
+    div.style.cssText = '';
+  }
   function stampa(ws) {
     const tt = fogli(ws).filter((t) => scelta === 'TUTTE' || t.key === scelta), h = intestazione(ws);
     let div = document.getElementById('rp-print');
     if (!div) { div = document.createElement('div'); div.id = 'rp-print'; document.body.appendChild(div); }
     div.innerHTML = tt.map((t) => htmlDi(t, h)).join('');
+    adatta(div);
     document.body.classList.add('rp-printing');
     const fine = () => { document.body.classList.remove('rp-printing'); div.innerHTML = ''; window.removeEventListener('afterprint', fine); };
     window.addEventListener('afterprint', fine);
@@ -299,5 +315,5 @@
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   }
-  window.Riepilogo = { tabelle, controllo, apri, stampa, excel, xlsx, modello, scegli: (k, ws) => { scelta = k; apri(ws); } };
+  window.Riepilogo = { tabelle, controllo, adatta, apri, stampa, excel, xlsx, modello, scegli: (k, ws) => { scelta = k; apri(ws); } };
 })();
