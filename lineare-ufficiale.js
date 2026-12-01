@@ -56,9 +56,9 @@
 
     // barra gialla con le ore 5…24, 1…5
     const hourBar = (y, title) => {
+      // fascia gialla unica (senza divisioni); ogni ora è scritta proprio sopra la sua linea verticale marcata
       r(X_G, y, 96 * QW, 2.2, { f: YEL, s: LINE });
-      for (let q = 4; q < 96; q += 4) l(X_G + q * QW, y, X_G + q * QW, y + 2.2, '#000', 0.15);
-      for (let i = 0; i < 24; i++) { const h = (5 + i) % 24 || 24; t(X_G + (i * 4 + 2) * QW, y + 1.65, h, { fs: 1.4, b: 1, a: 'middle' }); }
+      for (let i = 0; i <= 24; i++) { const h = (5 + i) % 24 || 24; t(X_G + i * 4 * QW, y + 1.65, h, { fs: 1.4, b: 1, a: 'middle' }); }
       if (title) t(X_G + 48 * QW, y - 0.6, title, { fs: 2, b: 1, a: 'middle', i: 1 });
     };
     // una sezione: intestazione + righe; rows = turni (null = riga vuota)
