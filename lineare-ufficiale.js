@@ -106,7 +106,12 @@
       r(X_R, y1, RW, per * RH, { s: LINE, sw: 0.2 });
       l(X_R + RW / 2, y1, X_R + RW / 2, y1 + per * RH, THIN, 0.15);
       for (let i = 1; i < per; i++) l(X_R, y1 + i * RH, X_R + RW, y1 + i * RH, THIN, 0.15);
-      items.slice(0, per * 2).forEach((s, i) => t(X_R + 0.6 + (i >= per ? RW / 2 : 0), y1 + (i % per) * RH + RH - 0.6, s, { fs: 1.45 }));
+      // una voce può essere { txt, hl }: hl = evidenziata in giallo e in grassetto (104 e congedo)
+      items.slice(0, per * 2).forEach((s, i) => {
+        const x = X_R + (i >= per ? RW / 2 : 0), yy = y1 + (i % per) * RH, txt = typeof s === 'string' ? s : s.txt;
+        if (s && s.hl) r(x + 0.15, yy + 0.15, RW / 2 - 0.3, RH - 0.3, { f: '#ffe14d' });
+        t(x + 0.6, yy + RH - 0.6, txt, { fs: 1.45, b: s && s.hl ? 1 : 0 });
+      });
     };
 
     // intestazione
@@ -152,7 +157,7 @@
     box(c0, nTr, 'TRAINING');
     box(c0 + (nTr + 1) * RH, nPu, 'PULIZIE E MANUTENZIONI');
     listBox(c0 + (nTr + nPu + 2) * RH, nRi, 'RIPOSI', d.riposi.map(name).sort((a, b) => a.localeCompare(b, 'it')));
-    listBox(c0 + (nTr + nPu + nRi + 3) * RH, nFe, 'FERIE', d.assenze.map((x) => name(x.e) + (x.a.type === 'FERIE' ? '' : ` (${T.absenceInfo(x.a.type).label})`)).sort((a, b) => a.localeCompare(b, 'it')));
+    listBox(c0 + (nTr + nPu + nRi + 3) * RH, nFe, 'FERIE', d.assenze.map((x) => ({ txt: name(x.e) + (x.a.type === 'FERIE' ? '' : ` (${T.absenceInfo(x.a.type).label})`), hl: x.a.type === 'P104' || x.a.type === 'CONGEDO' })).sort((a, b) => a.txt.localeCompare(b.txt, 'it')));
     box(row0(yD), nD, 'NOTE');
     if (cfg.societa) t(W - 1, H - 2, String(cfg.societa).toUpperCase(), { fs: 2.6, b: 1, a: 'end', c: GREEN });
 

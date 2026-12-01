@@ -14,6 +14,8 @@
   const dataOf = (day) => { const d = new Date(day * 864e5); return { g: d.getUTCDate(), m: MESI[d.getUTCMonth()], y: d.getUTCFullYear() }; };
   const orario = (s) => `${T.fmtTime(s.start)} ${T.fmtTime(s.end)}`;
   // dicitura dei giorni senza turno: RIPOSO, FERIE, ASSENTE, MALATTIA, INFORTUNIO, CHIUSO
+  // assenze da far saltare all'occhio nella stampa (evidenziate in giallo)
+  const EVID = ['P104', 'CONGEDO'];
   const absTxt = (a) => (a.type === 'CHIUSURA' ? 'CHIUSO' : T.absenceInfo(a.type).label.toUpperCase());
 
   /** Le 4 tabelle della settimana ws: { key, title, rows: [{ name, cells: [{ txt, kind }] × 7 }] }. kind: turno | riposo | assenza | vuoto */
@@ -27,7 +29,7 @@
       if (s.length) return { txt: s.map(orario).join(' · '), kind: 'turno' };
       if (!T.started(e, d)) return { txt: '', kind: 'vuoto' };
       const a = T.absenceOn(ctx, e.id, d);
-      if (a) return { txt: absTxt(a), kind: 'assenza' };
+      if (a) return { txt: absTxt(a), kind: EVID.includes(a.type) ? 'evid' : 'assenza' };
       if (T.isRest(e, d)) return { txt: 'RIPOSO', kind: 'riposo' };
       return doppio ? { txt: 'X', kind: 'vuoto' } : { txt: '', kind: 'vuoto' };
     };
@@ -38,7 +40,7 @@
       const s = (state.mgrShifts || []).filter((x) => x.managerId === m.id && x.day === d).sort((a, b) => a.start - b.start);
       if (s.length) return { txt: s.map(orario).join(' · '), kind: 'turno' };
       const a = absOf(m.id, d);
-      return a ? { txt: absTxt(a), kind: 'assenza' } : { txt: 'RIPOSO', kind: 'riposo' };
+      return a ? { txt: absTxt(a), kind: EVID.includes(a.type) ? 'evid' : 'assenza' } : { txt: 'RIPOSO', kind: 'riposo' };
     }) }));
     const emps = ctx.employees.filter((e) => days.some((d) => T.started(e, d))).sort(byName);
     for (const type of ['HOSPITALITY', 'CREW']) out[type] = emps.filter((e) => e.type === type).map((e) => ({ name: T.fullName(e), cells: days.map((d) => cellEmp(e, d, false)) }));
@@ -123,6 +125,7 @@
     .rp-table td.rp-name { text-align:left; font-size:13px; text-overflow:ellipsis; }
     .rp-table td.rp-riposo { color:#1d3fc4; text-align:left; }
     .rp-table td.rp-assenza { text-align:left; }
+    .rp-table td.rp-evid { background:#ffe14d; font-weight:700; text-align:center; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
     .rp-foot { text-align:right; font-weight:700; font-size:11px; margin-top:6px; }
     .rp-preview .rp-sheet { min-width:900px; }
     .rp-ore .rp-table th:first-child { width:22%; }
@@ -191,15 +194,15 @@
     return new Blob([...parts, ...central, end], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
   }
   const xe = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
-  // stili: 0 normale · 1 titolo · 2 giorni · 3 nome (bordo) · 4 orario (bordo, centrato) · 5 riposo (bordo, blu) · 6 assenza (bordo) · 7 "DAL/AL" · 8 numero data · 9 mese · 10 marchio · 11 società
+  // stili: 0 normale · 1 titolo · 2 giorni · 3 nome (bordo) · 4 orario (bordo, centrato) · 5 riposo (bordo, blu) · 6 assenza (bordo) · 7 "DAL/AL" · 8 numero data · 9 mese · 10 marchio · 11 società · 12 104/congedo (giallo, grassetto)
   const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
-<fonts count="8"><font><sz val="12"/><name val="Arial"/></font><font><sz val="32"/><name val="Arial"/></font><font><sz val="11"/><name val="Arial"/></font><font><sz val="13"/><name val="Arial"/></font>
-<font><sz val="12"/><color rgb="FF1D3FC4"/><name val="Arial"/></font><font><sz val="9"/><name val="Arial"/></font><font><sz val="24"/><name val="Arial"/></font><font><b/><sz val="14"/><name val="Arial"/></font></fonts>
-<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>
+<fonts count="9"><font><sz val="12"/><name val="Arial"/></font><font><sz val="32"/><name val="Arial"/></font><font><sz val="11"/><name val="Arial"/></font><font><sz val="13"/><name val="Arial"/></font>
+<font><sz val="12"/><color rgb="FF1D3FC4"/><name val="Arial"/></font><font><sz val="9"/><name val="Arial"/></font><font><sz val="24"/><name val="Arial"/></font><font><b/><sz val="14"/><name val="Arial"/></font><font><b/><sz val="12"/><name val="Arial"/></font></fonts>
+<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFE14D"/><bgColor indexed="64"/></patternFill></fill></fills>
 <borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FF000000"/></left><right style="thin"><color rgb="FF000000"/></right><top style="thin"><color rgb="FF000000"/></top><bottom style="thin"><color rgb="FF000000"/></bottom><diagonal/></border></borders>
 <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-<cellXfs count="12">
+<cellXfs count="13">
 <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
 <xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment vertical="center"/></xf>
 <xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="bottom"/></xf>
@@ -212,6 +215,7 @@
 <xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>
 <xf numFmtId="0" fontId="7" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>
 <xf numFmtId="0" fontId="7" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="right"/></xf>
+<xf numFmtId="0" fontId="8" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
 </cellXfs></styleSheet>`;
   const COLS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
   function foglio(t, h) {
@@ -224,7 +228,7 @@
     rows.push(`<row r="4" ht="18" customHeight="1">${GIORNI.map((g, i) => cell(i + 1, 4, g, 2)).join('')}</row>`);
     let r = 5;
     for (const p of t.rows) {
-      rows.push(`<row r="${r}" ht="26" customHeight="1">${cell(0, r, p.name, 3)}${p.cells.map((c, i) => cell(i + 1, r, c.txt, c.kind === 'riposo' ? 5 : c.kind === 'assenza' ? 6 : 4)).join('')}</row>`);
+      rows.push(`<row r="${r}" ht="26" customHeight="1">${cell(0, r, p.name, 3)}${p.cells.map((c, i) => cell(i + 1, r, c.txt, c.kind === 'riposo' ? 5 : c.kind === 'evid' ? 12 : c.kind === 'assenza' ? 6 : 4)).join('')}</row>`);
       r++;
     }
     // righe vuote con i bordi, come nel modello (per aggiunte a mano), fino ad almeno 20 righe
