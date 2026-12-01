@@ -553,21 +553,21 @@
 <div id="modal"></div>
 <div id="toast" class="no-print"></div>
 
-<script src="icone.js?v=202611280023"></script>
-<script src="turni-storico.js?v=202611280023"></script>
-<script src="turni-core.js?v=202611280023"></script>
-<script src="turni-manager.js?v=202611280023"></script>
-<script src="turni-vlh.js?v=202611280023"></script>
+<script src="icone.js?v=202612011237"></script>
+<script src="turni-storico.js?v=202612011237"></script>
+<script src="turni-core.js?v=202612011237"></script>
+<script src="turni-manager.js?v=202612011237"></script>
+<script src="turni-vlh.js?v=202612011237"></script>
 <!-- file con i dati reali del personale: esiste solo sul computer del manager, online non c'è (e l'app parte vuota) -->
 <script src="privato/turni-privato.js" onerror="this.remove()"></script>
-<script src="turni-data.js?v=202611280023"></script>
-<script src="turni-cloud-config.js?v=202611280023"></script>
-<script src="turni-cloud.js?v=202611280023"></script>
-<script src="turni-cripto.js?v=202611280023"></script>
-<script src="riepilogo.js?v=202611280023"></script>
-<script src="importa-personale.js?v=202611280023"></script>
-<script src="turni-sb.js?v=202611280023"></script>
-<script src="lineare-ufficiale.js?v=202611280023"></script>
+<script src="turni-data.js?v=202612011237"></script>
+<script src="turni-cloud-config.js?v=202612011237"></script>
+<script src="turni-cloud.js?v=202612011237"></script>
+<script src="turni-cripto.js?v=202612011237"></script>
+<script src="riepilogo.js?v=202612011237"></script>
+<script src="importa-personale.js?v=202612011237"></script>
+<script src="turni-sb.js?v=202612011237"></script>
+<script src="lineare-ufficiale.js?v=202612011237"></script>
 <script>
 'use strict';
 const T = window.Turni;
@@ -1488,6 +1488,7 @@ function renderDayModal() {
       ${ab ? `<div class="notice err">Questo giorno è ${T.absenceInfo(ab.type).phrase}: non dovrebbe lavorare.</div>` : ''}
       ${!T.started(e, day) ? (e.endDate != null && day > e.endDate ? `<div class="notice err">Ha finito di lavorare il ${T.itDate(e.endDate)}: dopo quella data non può avere turni.</div>` : `<div class="notice err">Entra il ${T.itDate(e.startDate)}: prima di quella data non può avere turni.</div>`) : ''}
       ${restBox(e, day)}
+      ${dayAbsBox(e.id, day)}
       ${T.isTrainee(e, day) ? `<div class="notice warn">🎓 In formazione: in apertura e chiusura deve avere accanto un formato nella stessa postazione.</div>` : ''}
       ${boxes || '<div class="muted">Nessun turno in questo giorno.</div>'}
       ${list.length < 2 ? `<div><button class="btn" onclick="addDraftShift()">+ ${list.length ? 'Aggiungi doppio' : 'Aggiungi turno'}</button></div>` : ''}
@@ -1505,6 +1506,25 @@ function addDraftShift() {
   renderDayModal();
 }
 /** Riquadro nella finestra del giorno: riposo di questa settimana (si può spostare solo per questa settimana). */
+/**
+ * 104 e Congedo per un giorno (crew, hospitality e manager): come un giorno di assenza (le ore della settimana calano
+ * di conseguenza); i turni di quel giorno della persona si tolgono. Se c'è già, si può togliere.
+ */
+function dayAbsBox(id, day) {
+  const a = (state.absences || []).find((x) => x.employeeId === id && day >= x.from && day <= x.to);
+  if (a && (a.type === 'P104' || a.type === 'CONGEDO')) return `<div class="notice info" style="margin-top:10px">Segnato come <b>${T.absenceInfo(a.type).label}</b>${a.from !== a.to ? ` (dal ${T.itDate(a.from)} al ${T.itDate(a.to)})` : ''}. <button class="link" onclick="delDayAbs(${a.id})">Togli</button></div>`;
+  if (a) return '';
+  return `<div class="row small" style="margin-top:10px;gap:8px;align-items:center"><span class="muted">Oppure segna questo giorno come:</span>
+    <button class="btn" onclick="setDayAbs(${id},${day},'P104')">104</button><button class="btn" onclick="setDayAbs(${id},${day},'CONGEDO')">Congedo</button></div>`;
+}
+function setDayAbs(id, day, type) {
+  state.absences = state.absences || [];
+  state.absences.push({ id: newId(), employeeId: id, from: day, to: day, type, note: '' });
+  state.shifts = state.shifts.filter((s) => !(s.employeeId === id && s.day === day));
+  state.mgrShifts = (state.mgrShifts || []).filter((s) => !(s.managerId === id && s.day === day));
+  ui.draft = null; save(); closeModal(); render();
+}
+function delDayAbs(absId) { state.absences = (state.absences || []).filter((x) => x.id !== absId); ui.draft = null; save(); closeModal(); render(); }
 function restBox(e, day) {
   const ws = T.mondayOf(day), base = empById(e.id).restDays, cur = e.restDays;
   const isR = cur.includes(T.dow(day)), moved = e.restMoved;
@@ -1954,6 +1974,7 @@ function openMgrDay(id, day) {
       <label class="f">Alle${dayTimeSel(ui.mdraft.end, 'ui.mdraft.end=+this.value')}</label>
       <label class="f">Ruolo<select onchange="ui.mdraft.role=this.value">${Object.entries(MGR().ROLE_TXT).map(([k, l]) => `<option value="${k}" ${ui.mdraft.role === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
       <div class="small muted">Durate consentite per i manager e pausa dei turni lunghi (non conta nelle ore lavorate): sezione Store.</div></div>
+    ${dayAbsBox(id, day)}
     <div class="actions">${ui.mdraft.has ? '<button class="btn" onclick="saveMgrDay(true)">Metti riposo</button>' : ''}<div class="spacer"></div><button class="btn" onclick="closeModal()">Annulla</button><button class="btn primary" onclick="saveMgrDay(false)">Salva</button></div>`);
 }
 function saveMgrDay(rest) {
@@ -2049,8 +2070,12 @@ function renderGiornaliero() {
   const fcLine = fd && (fd.sales || fd.gc || fd.crewHours) ? [fd.sales ? `Vendite previste <b>${Math.round(fd.sales).toLocaleString('it-IT')} €</b>` : '', fd.gc ? `GC <b>${fd.gc}</b>` : '', fd.crewHours ? `Ore totali <b>${fd.crewHours}h</b>` : '', im ? `⭐ ${esc(im.names)}: <b>${esc(impactTxt(im))}</b>` : ''].filter(Boolean).join(' · ') : '';
 
   // colonna laterale
-  const resting = sortByName(ctx.employees.filter((e) => T.started(e, day) && T.isRest(e, day) && !day_.some((s) => s.employeeId === e.id)));
-  const away = ctx.employees.map((e) => ({ e, a: T.absenceOn(ctx, e.id, day) })).filter((x) => x.a);
+  // manager: il giorno senza turno (e senza assenza) è il loro riposo
+  const mgrsAct = (state.managers || []).filter((m) => m.active !== false), mgrOn = new Set((state.mgrShifts || []).filter((s) => s.day === day).map((s) => s.managerId));
+  const mgrAway = mgrsAct.map((m) => ({ e: m, a: T.absenceOn(ctx, m.id, day) })).filter((x) => x.a);
+  const mgrRest = mgrsAct.filter((m) => !mgrOn.has(m.id) && !mgrAway.some((x) => x.e === m));
+  const resting = [...sortByName(mgrRest), ...sortByName(ctx.employees.filter((e) => T.started(e, day) && T.isRest(e, day) && !day_.some((s) => s.employeeId === e.id)))];
+  const away = [...mgrAway, ...ctx.employees.map((e) => ({ e, a: T.absenceOn(ctx, e.id, day) })).filter((x) => x.a)];
   const cov = ctx.coverage.filter((r) => T.reqMin(r, day)).map((r) => { const c = T.coverageMin(ctx, day, r), need = T.reqMin(r, day);
     return `<li><span class="chip ${c >= need ? 'ok' : r.soft ? 'warn' : 'err'}" style="padding:1px 8px">${c}/${need}</span> ${esc(r.name)}${r.soft ? ' <span class="muted small">(consiglio)</span>' : ''} <span class="muted small">${T.fmtTime(r.start)}–${T.fmtTime(r.end)}</span></li>`; }).join('');
   const legend = [...T.CREW_STATIONS, 'HOSPITALITY'].map((st) => `<span><i class="sw st-${st}"></i>${T.STATIONS[st].short} = ${T.STATIONS[st].label}</span>`).join('');
