@@ -33,8 +33,11 @@
     const groups = [crew.filter((s) => !isMc(s) && s.start < 17 * 60), crew.filter((s) => !isMc(s) && s.start >= 17 * 60), crew.filter(isMc)].filter((g) => g.length);
     const crewRows = []; groups.forEach((g, i) => { if (i) crewRows.push(null); crewRows.push(...g); });
     const doppi = all.filter((s) => s.doppio);
-    const riposi = ctx.employees.filter((e) => T.started(e, day) && T.isRest(e, day) && !all.some((s) => s.employeeId === e.id));
-    const assenze = ctx.employees.map((e) => ({ e, a: T.absenceOn(ctx, e.id, day) })).filter((x) => x.a && x.a.type !== 'CHIUSURA');
+    // manager: il giorno senza turno (e senza assenza) è il loro riposo
+    const mgrsAct = (state.managers || []).filter((m) => m.active !== false), mgrOn = new Set((state.mgrShifts || []).filter((s) => s.day === day).map((s) => s.managerId));
+    const mgrAss = mgrsAct.map((m) => ({ e: m, a: T.absenceOn(ctx, m.id, day) })).filter((x) => x.a && x.a.type !== 'CHIUSURA');
+    const riposi = [...mgrsAct.filter((m) => !mgrOn.has(m.id) && !T.absenceOn(ctx, m.id, day)), ...ctx.employees.filter((e) => T.started(e, day) && T.isRest(e, day) && !all.some((s) => s.employeeId === e.id))];
+    const assenze = [...mgrAss, ...ctx.employees.map((e) => ({ e, a: T.absenceOn(ctx, e.id, day) })).filter((x) => x.a && x.a.type !== 'CHIUSURA')];
     // manager: calendario a parte (state.mgrShifts)
     const mg = (state.mgrShifts || []).filter((s) => s.day === day).map((s) => ({ s, m: (state.managers || []).find((x) => x.id === s.managerId) })).filter((x) => x.m)
       .sort((a, b) => a.s.start - b.s.start || a.s.end - b.s.end);

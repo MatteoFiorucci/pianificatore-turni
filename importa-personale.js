@@ -202,9 +202,11 @@
    * Elenchi del personale (es. fogli "Elenco CREW"): una riga di intestazione con il ruolo e accanto "ORE",
    * sotto i nomi con le ore di contratto. Se ci sono, valgono più degli orari della settimana.
    */
+  const controlloOre = (sh) => /CONTROLLO/.test(norm(sh.name));
   function elenchi(sheets) {
     const map = new Map();
     for (const sh of sheets) {
+      if (controlloOre(sh)) continue;
       for (let r = 0; r < Math.min(sh.rows.length, 15); r++) {
         const row = sh.rows[r] || [];
         const c = row.findIndex((x, i) => SEZ.some(([k]) => norm(x) === k) && /^ORE\b/.test(norm(row[i + 1])));
@@ -230,6 +232,7 @@
     if (el.length) return el;
     const map = new Map();
     for (const sh of sheets) {
+      if (controlloOre(sh)) continue; // "Controllo ore": riepilogo delle ore, non orari delle persone
       const sez = sezioneDi(sh) || 'CREW';
       // riga dei giorni: quella con più giorni diversi (a parità, la prima), almeno 5
       const nDays = (r) => (r ? GIORNI.filter((g) => r.some((c) => norm(c).startsWith(g) && norm(c).length <= 10)).length : 0);

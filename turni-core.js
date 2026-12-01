@@ -89,6 +89,8 @@
     MALATTIA: { label: 'Malattia', phrase: 'in malattia', color: '#fde2e4', ink: '#9f1239' },
     INFORTUNIO: { label: 'Infortunio', phrase: 'in infortunio', color: '#ffedd5', ink: '#9a3412' },
     ASSENTE: { label: 'Assente', phrase: 'assente', color: '#eeeeee', ink: '#555555' },
+    P104: { label: '104', phrase: 'in permesso 104', color: '#ede9fe', ink: '#5b21b6' },
+    CONGEDO: { label: 'Congedo', phrase: 'in congedo', color: '#e0f2fe', ink: '#075985' },
     CHIUSURA: { label: 'Locale chiuso', phrase: 'a casa (locale chiuso)', color: '#f1f5f9', ink: '#334155' },
   };
   const absenceInfo = (type) => ABSENCE_TYPES[type] || { label: type, phrase: String(type).toLowerCase(), color: '#eeeeee', ink: '#555555' };
