@@ -13,8 +13,10 @@
 
   // misure in mm (foglio A4 verticale, margini 6 mm)
   const W = 198, H = 283;
-  const X_POS = 0, X_NAME = 11, X_T1 = 42, X_T2 = 48.5, X_G = 55, QW = 1; // griglia: 96 quarti d'ora dalle 5 alle 5
-  const X_GE = X_G + 96 * QW, X_R = X_GE + 3, RW = W - X_R;
+  // griglia: dalle 4:45 alle 5:15 (un quarto d'ora in più prima e dopo, così il "5" non si taglia).
+  // X_GS = inizio griglia (4:45), X_G = ore 5:00 (le posizioni dei turni partono da qui), X_GE = fine (5:15)
+  const X_POS = 0, X_NAME = 11, X_T1 = 42, X_T2 = 48.5, X_GS = 55, QW = 1, X_G = X_GS + QW;
+  const X_GE = X_GS + 98 * QW, X_R = X_GE + 3, RW = W - X_R;
   const RH = 2.35; // altezza riga
 
   const fmt = (m) => { const x = m > 1440 ? m % 1440 : m; return `${Math.floor(x / 60)}:${String(x % 60).padStart(2, '0')}`; };
@@ -56,9 +58,9 @@
 
     // barra gialla con le ore 5…24, 1…5
     const hourBar = (y, title) => {
-      r(X_G, y, 96 * QW, 2.2, { f: YEL, s: LINE });
-      for (let q = 4; q < 96; q += 4) l(X_G + q * QW, y, X_G + q * QW, y + 2.2, '#000', 0.15);
-      for (let i = 0; i < 24; i++) { const h = (5 + i) % 24 || 24; t(X_G + (i * 4 + 2) * QW, y + 1.65, h, { fs: 1.4, b: 1, a: 'middle' }); }
+      // fascia gialla unica (senza divisioni); ogni ora è scritta proprio sopra la sua linea verticale marcata
+      r(X_GS, y, 98 * QW, 2.2, { f: YEL, s: LINE });
+      for (let i = 0; i <= 24; i++) { const h = (5 + i) % 24 || 24; t(X_G + i * 4 * QW, y + 1.65, h, { fs: 1.4, b: 1, a: 'middle' }); }
       if (title) t(X_G + 48 * QW, y - 0.6, title, { fs: 2, b: 1, a: 'middle', i: 1 });
     };
     // una sezione: intestazione + righe; rows = turni (null = riga vuota)
@@ -69,10 +71,10 @@
       const gridAt = out.length; // le barre vanno sotto la griglia: le linee restano visibili sopra il colore
       // griglia
       r(X_POS, y, X_T2 + 6.5 - X_POS, n * RH, { s: LINE, sw: 0.2 });
-      r(X_G, y, 96 * QW, n * RH, { s: LINE, sw: 0.2 });
-      for (let i = 1; i < n; i++) { l(X_POS, y + i * RH, X_T2 + 6.5, y + i * RH, '#000', 0.15); l(X_G, y + i * RH, X_GE, y + i * RH, '#000', 0.15); }
+      r(X_GS, y, 98 * QW, n * RH, { s: LINE, sw: 0.2 });
+      for (let i = 1; i < n; i++) { l(X_POS, y + i * RH, X_T2 + 6.5, y + i * RH, '#000', 0.15); l(X_GS, y + i * RH, X_GE, y + i * RH, '#000', 0.15); }
       [X_NAME, X_T1, X_T2].forEach((x) => l(x, y, x, y + n * RH, LINE, 0.12));
-      for (let q = 1; q < 96; q++) l(X_G + q * QW, y, X_G + q * QW, y + n * RH, '#000', q % 4 ? 0.15 : 0.35);
+      for (let q = 0; q <= 96; q++) l(X_G + q * QW, y, X_G + q * QW, y + n * RH, '#000', q % 4 ? 0.15 : 0.35); // ore: linee marcate
       // turni
       rows.slice(0, n).forEach((s, i) => {
         if (!s) return;
@@ -83,7 +85,7 @@
         t(X_NAME - 0.6, ty, post, { fs: 1.25, a: 'end' });
         t(X_NAME + 0.6, ty, who, { fs: 1.6 });
         t(X_T1 + 3.25, ty, fmt(s.start), { fs: 1.55, a: 'middle' }); t(X_T2 + 3.25, ty, fmt(s.end), { fs: 1.55, a: 'middle' });
-        const a = Math.max(0, (s.start - 300) / 15), b = Math.min(96, (s.end - 300) / 15);
+        const a = Math.max(-1, (s.start - 300) / 15), b = Math.min(97, (s.end - 300) / 15);
         // come sul foglio di carta: la barra riempie tutte le caselle, da linea a linea
         out.splice(gridAt, 0, `<rect x="${X_G + a * QW}" y="${yy}" width="${(b - a) * QW}" height="${RH}" fill="${col}"/>`);
       });
