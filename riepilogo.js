@@ -62,14 +62,16 @@
     const mgrs = (state.managers || []).filter((m) => m.active !== false).sort(byName);
     if (mgrs.length) groups.push({ label: 'MANAGER', rows: mgrs.map((m) => {
       const d = days.map((day) => (state.mgrShifts || []).filter((x) => x.managerId === m.id && x.day === day).reduce((t, x) => t + (M ? M.workOf(x.end - x.start, state) : x.end - x.start), 0));
-      return { name: T.fullName(m), days: d, tot: d.reduce((a, b) => a + b, 0), contr: M ? M.targetOf(state, m, ws) : null };
+      return { name: T.fullName(m), days: d, tot: d.reduce((a, b) => a + b, 0), dbl: 0, contr: M ? M.targetOf(state, m, ws) : null };
     }) });
     const emps = ctx.employees.filter((e) => days.some((d) => T.started(e, d))).sort(byName);
     for (const [type, label] of [['HOSPITALITY', 'HOSPITALITY'], ['CREW', 'CREW']]) {
       const list = emps.filter((e) => e.type === type);
       if (list.length) groups.push({ label, rows: list.map((e) => {
         const d = days.map((day) => ctx.shifts.filter((x) => x.employeeId === e.id && x.day === day).reduce((t, x) => t + (x.end - x.start), 0));
-        return { name: T.fullName(e), days: d, tot: d.reduce((a, b) => a + b, 0), contr: T.target(ctx, e) };
+        // i doppi fanno parte del contratto: si aggiungono alle ore di contratto, così non risultano ore in più
+        const dbl = T.doubleWorked(ctx, e.id);
+        return { name: T.fullName(e), days: d, tot: d.reduce((a, b) => a + b, 0), dbl, contr: T.target(ctx, e) + dbl };
       }) });
     }
     return { key: 'ORE', title: 'CONTROLLO ORE', groups };
@@ -97,12 +99,12 @@
     const head = `<div class="rp-head"><div class="rp-brand">${h.marchio ? `<b>${X(h.marchio)}</b>` : ''}${h.locale ? `<span>${X(h.locale)}</span>` : ''}</div>
       <div class="rp-title">${X(t.title)}</div>
       <div class="rp-dates"><div><small>DAL</small><b>${h.dal.g}</b> ${h.dal.m}</div><div><small>AL</small><b>${h.al.g}</b> ${h.al.m}</div></div></div>`;
-    const body = t.groups.map((g) => `<tr class="rp-grp"><td colspan="11">${X(g.label)} (${g.rows.length})</td></tr>` + g.rows.map((r) => {
+    const body = t.groups.map((g) => `<tr class="rp-grp"><td colspan="12">${X(g.label)} (${g.rows.length})</td></tr>` + g.rows.map((r) => {
       const df = r.contr == null ? 0 : r.tot - r.contr;
-      return `<tr><td class="rp-name">${X(r.name)}</td>${r.days.map((m) => `<td>${oreTxt(m)}</td>`).join('')}<td class="rp-tot">${oreTxt(r.tot) || '0'}</td><td>${r.contr == null ? '' : oreTxt(r.contr) || '0'}</td><td class="rp-diff${df > 0 ? ' piu' : df < 0 ? ' meno' : ''}">${diffTxt(r)}</td></tr>`;
-    }).join('') + `<tr class="rp-sum"><td class="rp-name">Totale ${X(g.label.toLowerCase())}</td>${[0, 1, 2, 3, 4, 5, 6].map((k) => `<td>${oreTxt(g.rows.reduce((a, r) => a + r.days[k], 0))}</td>`).join('')}<td class="rp-tot">${oreTxt(g.rows.reduce((a, r) => a + r.tot, 0))}</td><td>${oreTxt(g.rows.reduce((a, r) => a + (r.contr || 0), 0))}</td><td></td></tr>`).join('');
-    return `<section class="rp-sheet rp-ore">${head}<table class="rp-table"><thead><tr><th></th>${GIORNI.map((g) => `<th>${g.slice(0, 3)}</th>`).join('')}<th>TOTALE</th><th>CONTRATTO</th><th>DIFFERENZA</th></tr></thead><tbody>${body || '<tr><td class="rp-name rp-vuoto" colspan="11">Nessuna persona</td></tr>'}</tbody></table>
-      <div class="rp-note">Ore lavorate (i manager senza la pausa dei turni lunghi; crew e hospitality con i doppi). Contratto: ore della settimana, già ridotte per ferie, malattie, 104 e congedi.</div>
+      return `<tr><td class="rp-name">${X(r.name)}</td>${r.days.map((m) => `<td>${oreTxt(m)}</td>`).join('')}<td class="rp-tot">${oreTxt(r.tot) || '0'}</td><td>${oreTxt(r.dbl)}</td><td>${r.contr == null ? '' : oreTxt(r.contr) || '0'}</td><td class="rp-diff${df > 0 ? ' piu' : df < 0 ? ' meno' : ''}">${diffTxt(r)}</td></tr>`;
+    }).join('') + `<tr class="rp-sum"><td class="rp-name">Totale ${X(g.label.toLowerCase())}</td>${[0, 1, 2, 3, 4, 5, 6].map((k) => `<td>${oreTxt(g.rows.reduce((a, r) => a + r.days[k], 0))}</td>`).join('')}<td class="rp-tot">${oreTxt(g.rows.reduce((a, r) => a + r.tot, 0))}</td><td>${oreTxt(g.rows.reduce((a, r) => a + (r.dbl || 0), 0))}</td><td>${oreTxt(g.rows.reduce((a, r) => a + (r.contr || 0), 0))}</td><td></td></tr>`).join('');
+    return `<section class="rp-sheet rp-ore">${head}<table class="rp-table"><thead><tr><th></th>${GIORNI.map((g) => `<th>${g.slice(0, 3)}</th>`).join('')}<th>TOTALE</th><th>DI CUI DOPPI</th><th>CONTRATTO</th><th>DIFFERENZA</th></tr></thead><tbody>${body || '<tr><td class="rp-name rp-vuoto" colspan="12">Nessuna persona</td></tr>'}</tbody></table>
+      <div class="rp-note">Ore lavorate (i manager senza la pausa dei turni lunghi; crew e hospitality con i doppi). Contratto: ore della settimana, già ridotte per ferie, malattie, 104 e congedi; i doppi fanno parte del contratto (non sono ore in più).</div>
       ${h.societa ? `<div class="rp-foot">${X(h.societa.toUpperCase())}</div>` : ''}</section>`;
   }
   const htmlDi = (t, h) => (t.key === 'ORE' ? htmlControllo(t, h) : htmlTabella(t, h));
@@ -266,19 +268,19 @@
     const brand = [h.marchio, h.locale].filter(Boolean).join('\n');
     rows.push(`<row r="1" ht="18" customHeight="1">${cell(6, 1, 'DAL', 7)}${cell(8, 1, 'AL', 7)}</row>`);
     rows.push(`<row r="2" ht="44" customHeight="1">${cell(0, 2, brand, 10)}${cell(1, 2, t.title, 1)}${cell(6, 2, String(h.dal.g), 8)}${cell(7, 2, h.dal.m, 9)}${cell(8, 2, String(h.al.g), 8)}${cell(9, 2, h.al.m, 9)}</row>`);
-    rows.push(`<row r="4" ht="18" customHeight="1">${[...GIORNI.map((g) => g.slice(0, 3)), 'TOTALE', 'CONTRATTO', 'DIFFERENZA'].map((g, i) => cell(i + 1, 4, g, 2)).join('')}</row>`);
+    rows.push(`<row r="4" ht="18" customHeight="1">${[...GIORNI.map((g) => g.slice(0, 3)), 'TOTALE', 'DI CUI DOPPI', 'CONTRATTO', 'DIFFERENZA'].map((g, i) => cell(i + 1, 4, g, 2)).join('')}</row>`);
     let r = 5;
     for (const g of t.groups) {
       rows.push(`<row r="${r}" ht="22" customHeight="1">${cell(0, r, `${g.label} (${g.rows.length})`, 9)}</row>`); r++;
       for (const p of g.rows) {
-        const vals = [...p.days.map(oreTxt), oreTxt(p.tot) || '0', p.contr == null ? '' : oreTxt(p.contr) || '0', diffTxt(p)];
+        const vals = [...p.days.map(oreTxt), oreTxt(p.tot) || '0', oreTxt(p.dbl), p.contr == null ? '' : oreTxt(p.contr) || '0', diffTxt(p)];
         rows.push(`<row r="${r}" ht="22" customHeight="1">${cell(0, r, p.name, 3)}${vals.map((v, i) => cell(i + 1, r, v, 4)).join('')}</row>`); r++;
       }
       const sum = [0, 1, 2, 3, 4, 5, 6].map((k) => oreTxt(g.rows.reduce((a, x) => a + x.days[k], 0)));
-      rows.push(`<row r="${r}" ht="22" customHeight="1">${cell(0, r, 'Totale ' + g.label.toLowerCase(), 3)}${[...sum, oreTxt(g.rows.reduce((a, x) => a + x.tot, 0)), oreTxt(g.rows.reduce((a, x) => a + (x.contr || 0), 0)), ''].map((v, i) => cell(i + 1, r, v, 4)).join('')}</row>`); r += 2;
+      rows.push(`<row r="${r}" ht="22" customHeight="1">${cell(0, r, 'Totale ' + g.label.toLowerCase(), 3)}${[...sum, oreTxt(g.rows.reduce((a, x) => a + x.tot, 0)), oreTxt(g.rows.reduce((a, x) => a + (x.dbl || 0), 0)), oreTxt(g.rows.reduce((a, x) => a + (x.contr || 0), 0)), ''].map((v, i) => cell(i + 1, r, v, 4)).join('')}</row>`); r += 2;
     }
-    if (h.societa) rows.push(`<row r="${r + 1}">${cell(10, r + 1, h.societa.toUpperCase(), 11)}</row>`);
-    const widths = [30, 9, 9, 9, 9, 9, 9, 9, 11, 13, 13];
+    if (h.societa) rows.push(`<row r="${r + 1}">${cell(11, r + 1, h.societa.toUpperCase(), 11)}</row>`);
+    const widths = [30, 9, 9, 9, 9, 9, 9, 9, 11, 13, 13, 13];
     return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
 <sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0" showGridLines="0"/></sheetViews>
