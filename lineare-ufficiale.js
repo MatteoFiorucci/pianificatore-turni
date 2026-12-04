@@ -154,12 +154,19 @@
     // colonna destra: ogni riquadro parte dalla prima riga della sua sezione e usa le stesse righe
     const row0 = (yS) => yS + 5;
     box(row0(yM), nM, 'CAMBI TURNO / ASSENZE');
+    // 104 e malattie vanno qui (nome | motivo), non tra le ferie
+    const IN_ASS = ['P104', 'MALATTIA'], cw = (RW - 3.2) / 2;
+    d.assenze.filter((x) => IN_ASS.includes(x.a.type)).map((x) => [name(x.e), T.absenceInfo(x.a.type).label])
+      .sort((a, b) => a[0].localeCompare(b[0], 'it')).slice(0, nM).forEach(([n, why], i) => {
+        const yy = row0(yM) + i * RH;
+        t(X_R + 0.6, yy + RH - 0.6, n, { fs: 1.45 }); t(X_R + cw + 0.6, yy + RH - 0.6, why, { fs: 1.45 });
+      });
     box(row0(yH), nH, 'COMPLEANNI');
     const c0 = row0(yC), nTr = Math.round(nC * 0.2), nPu = Math.round(nC * 0.22), nRi = Math.floor((nC - nTr - nPu - 3) / 2), nFe = nC - nTr - nPu - 3 - nRi;
     box(c0, nTr, 'TRAINING');
     box(c0 + (nTr + 1) * RH, nPu, 'PULIZIE E MANUTENZIONI');
     listBox(c0 + (nTr + nPu + 2) * RH, nRi, 'RIPOSI', d.riposi.map(name).sort((a, b) => a.localeCompare(b, 'it')));
-    listBox(c0 + (nTr + nPu + nRi + 3) * RH, nFe, 'FERIE', d.assenze.map((x) => ({ txt: name(x.e) + (x.a.type === 'FERIE' ? '' : ` (${T.absenceInfo(x.a.type).label})`), hl: x.a.type === 'P104' || x.a.type === 'CONGEDO' })).sort((a, b) => a.txt.localeCompare(b.txt, 'it')));
+    listBox(c0 + (nTr + nPu + nRi + 3) * RH, nFe, 'FERIE', d.assenze.filter((x) => !IN_ASS.includes(x.a.type)).map((x) => ({ txt: name(x.e) + (x.a.type === 'FERIE' ? '' : ` (${T.absenceInfo(x.a.type).label})`) })).sort((a, b) => a.txt.localeCompare(b.txt, 'it')));
     box(row0(yD), nD, 'NOTE');
     if (cfg.societa) t(W - 1, H - 2, String(cfg.societa).toUpperCase(), { fs: 2.6, b: 1, a: 'end', c: GREEN });
 
