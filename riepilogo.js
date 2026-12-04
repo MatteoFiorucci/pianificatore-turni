@@ -14,7 +14,7 @@
   const dataOf = (day) => { const d = new Date(day * 864e5); return { g: d.getUTCDate(), m: MESI[d.getUTCMonth()], y: d.getUTCFullYear() }; };
   const orario = (s) => `${T.fmtTime(s.start)} ${T.fmtTime(s.end)}`;
   // dicitura dei giorni senza turno: RIPOSO, FERIE, ASSENTE, MALATTIA, INFORTUNIO, CHIUSO
-  // assenze da far saltare all'occhio nella stampa (evidenziate in giallo)
+  // 104 e congedo: scritti in blu su sfondo bianco, come i riposi
   const EVID = ['P104', 'CONGEDO'];
   const absTxt = (a) => (a.type === 'CHIUSURA' ? 'CHIUSO' : T.absenceInfo(a.type).label.toUpperCase());
 
@@ -91,7 +91,7 @@
       <div class="rp-dates"><div><small>DAL</small><b>${h.dal.g}</b> ${h.dal.m}</div><div><small>AL</small><b>${h.al.g}</b> ${h.al.m}</div></div></div>`;
     const rows = t.rows.length ? t.rows.map((r) => `<tr><td class="rp-name">${X(r.name)}</td>${r.cells.map((c) => `<td class="rp-${c.kind}">${X(c.txt)}</td>`).join('')}</tr>`).join('')
       : '<tr><td class="rp-name rp-vuoto" colspan="8">Nessuna persona in questa tabella</td></tr>';
-    return `<section class="rp-sheet">${head}<table class="rp-table"><thead><tr><th></th>${GIORNI.map((g) => `<th>${g}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>
+    return `<section class="rp-sheet${VERT(t) ? ' rp-vert' : ''}">${head}<table class="rp-table"><thead><tr><th></th>${GIORNI.map((g) => `<th>${g}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>
       ${h.societa ? `<div class="rp-foot">${X(h.societa.toUpperCase())}</div>` : ''}</section>`;
   }
 
@@ -107,6 +107,8 @@
       <div class="rp-note">Ore lavorate (i manager senza la pausa dei turni lunghi; crew e hospitality con i doppi). Contratto: ore della settimana, già ridotte per ferie, malattie, 104 e congedi; i doppi fanno parte del contratto (non sono ore in più).</div>
       ${h.societa ? `<div class="rp-foot">${X(h.societa.toUpperCase())}</div>` : ''}</section>`;
   }
+  // in stampa: manager (e controllo ore) in orizzontale; crew, hospitality e doppi in verticale
+  const VERT = (t) => ['HOSPITALITY', 'CREW', 'DOPPI'].includes(t.key);
   const htmlDi = (t, h) => (t.key === 'ORE' ? htmlControllo(t, h) : htmlTabella(t, h));
   /** Tutti i fogli della settimana: le 4 tabelle degli orari + il controllo ore. */
   const fogli = (ws) => [...tabelle(ws), controllo(ws)];
@@ -127,7 +129,7 @@
     .rp-table td.rp-name { text-align:left; font-size:13px; text-overflow:ellipsis; }
     .rp-table td.rp-riposo { color:#1d3fc4; text-align:left; }
     .rp-table td.rp-assenza { text-align:left; }
-    .rp-table td.rp-evid { background:#ffe14d; font-weight:700; text-align:center; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    .rp-table td.rp-evid { color:#1d3fc4; text-align:left; }
     .rp-foot { text-align:right; font-weight:700; font-size:11px; margin-top:6px; }
     .rp-preview .rp-sheet { min-width:900px; }
     .rp-ore .rp-table th:first-child { width:22%; }
@@ -141,11 +143,13 @@
     .rp-bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:12px; }
     #rp-print { display:none; }
     @page riep { size: A4 landscape; margin: 8mm; }
+    @page riepv { size: A4 portrait; margin: 8mm; }
     @media print {
       html, body.rp-printing { background:#fff !important; }
       body.rp-printing > *:not(#rp-print) { display:none !important; }
       body.rp-printing #rp-print { display:block; }
       #rp-print .rp-sheet { page: riep; break-after: page; border:0; padding:0; margin:0; max-width:none; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+      #rp-print .rp-sheet.rp-vert { page: riepv; }
       #rp-print .rp-sheet:last-child { break-after: auto; }
     }`;
   document.head.appendChild(css);
@@ -161,7 +165,7 @@
         <div class="spacer" style="flex:1"></div>
         <button class="btn" onclick="Riepilogo.stampa(${ws})" title="Dalla finestra di stampa puoi anche scegliere &quot;Salva come PDF&quot;">🖨 Stampa / PDF</button>
         <button class="btn primary" onclick="Riepilogo.excel(${ws})">⬇ Excel</button></div>
-      <div class="small muted" style="margin-bottom:8px">${scelta === 'TUTTE' ? 'In stampa ogni tabella va su un foglio A4 orizzontale; l\'ultimo è il controllo ore.' : 'Si stampa (A4 orizzontale) e si esporta la tabella scelta.'} Per il PDF: 🖨 Stampa, poi "Salva come PDF".</div>
+      <div class="small muted" style="margin-bottom:8px">${scelta === 'TUTTE' ? 'In stampa ogni tabella va su un foglio A4: manager e controllo ore in orizzontale, hospitality, crew e doppi in verticale.' : 'Si stampa e si esporta la tabella scelta.'} Per il PDF: 🖨 Stampa, poi "Salva come PDF".</div>
       <div class="rp-preview" style="overflow:auto;max-height:65vh;background:#f3f4f6;padding:10px">${vis.map((t) => htmlDi(t, h)).join('')}</div>`);
     const m = document.querySelector('#modal .modal'); if (m) m.classList.add('rp-modal');
   }
@@ -170,10 +174,11 @@
    * si misura il foglio alla larghezza della pagina e, se è più alto, lo si rimpicciolisce quanto basta.
    */
   function adatta(div) {
-    const MM = 96 / 25.4, W = 281 * MM, H = 194 * MM * 0.9; // 10% di margine: in stampa caratteri e righe vengono un po' diversi
-    div.style.cssText = `display:block;position:absolute;left:-20000px;top:0;width:${W}px`;
+    const MM = 96 / 25.4; // pagina utile: 281×194 mm in orizzontale, 194×281 mm in verticale
+    div.style.cssText = 'display:block;position:absolute;left:-20000px;top:0';
     for (const sh of div.querySelectorAll('.rp-sheet')) {
-      sh.style.zoom = ''; sh.style.padding = '0'; sh.style.margin = '0'; sh.style.border = '0'; sh.style.maxWidth = 'none';
+      const vert = sh.classList.contains('rp-vert'), W = (vert ? 194 : 281) * MM, H = (vert ? 281 : 194) * MM * 0.9; // 10% di margine: in stampa caratteri e righe vengono un po' diversi
+      sh.style.zoom = ''; sh.style.padding = '0'; sh.style.margin = '0'; sh.style.border = '0'; sh.style.maxWidth = 'none'; sh.style.width = W + 'px';
       const hgt = sh.getBoundingClientRect().height;
       if (hgt > H) sh.style.zoom = String(Math.floor((H / hgt) * 1000) / 1000);
     }
@@ -246,7 +251,7 @@
     rows.push(`<row r="4" ht="18" customHeight="1">${GIORNI.map((g, i) => cell(i + 1, 4, g, 2)).join('')}</row>`);
     let r = 5;
     for (const p of t.rows) {
-      rows.push(`<row r="${r}" ht="26" customHeight="1">${cell(0, r, p.name, 3)}${p.cells.map((c, i) => cell(i + 1, r, c.txt, c.kind === 'riposo' ? 5 : c.kind === 'evid' ? 12 : c.kind === 'assenza' ? 6 : 4)).join('')}</row>`);
+      rows.push(`<row r="${r}" ht="26" customHeight="1">${cell(0, r, p.name, 3)}${p.cells.map((c, i) => cell(i + 1, r, c.txt, c.kind === 'riposo' || c.kind === 'evid' ? 5 : c.kind === 'assenza' ? 6 : 4)).join('')}</row>`);
       r++;
     }
     // righe vuote con i bordi, come nel modello (per aggiunte a mano), fino ad almeno 20 righe
@@ -260,7 +265,7 @@
 <sheetData>${rows.join('')}</sheetData>
 <mergeCells count="1"><mergeCell ref="B2:D2"/></mergeCells>
 <printOptions horizontalCentered="1"/><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.2" footer="0.2"/>
-<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`;
+<pageSetup paperSize="9" orientation="${VERT(t) ? 'portrait' : 'landscape'}" fitToWidth="1" fitToHeight="0"/></worksheet>`;
   }
   function foglioControllo(t, h) {
     const rows = [], ref = (c, r) => COLS[c] + r;
