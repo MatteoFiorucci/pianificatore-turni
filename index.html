@@ -696,7 +696,8 @@ const INFO = {
   'cfg-pre': [`Chi fa la cena entra dalle`, `Ora più presto in cui entra chi lavora per la cena. Così i turni di cena non partono nel mezzo del pomeriggio.`],
   'store': [`Store`, `Qui si adatta l'app a questo locale: orari, postazioni e regole. Ogni locale ha le sue impostazioni (salvate e cifrate con i suoi dati): un locale nuovo le imposta qui, senza cambiare il programma.<br><br>Le <b>squadre di apertura e chiusura</b> (quante persone per postazione) si impostano in Regole → Fasce di copertura; <b>chi può aprire o chiudere</b> in Persone → Aperture e chiusure; durate e stacchi dei crew in Regole.`],
   'aperture-note': [`Chi apre e chi chiude`, `Per le <b>chiusure</b>: finché per una postazione non segni nessuno, possono chiudere tutti quelli formati in quella postazione (Formazione). Appena ne segni almeno uno, chiudono solo quelli segnati. La <b>Sala</b> la possono chiudere sia crew sia hospitality.<br><br>Chi è 🎓 in formazione non apre e non chiude mai da solo. In <b>apertura</b> c'è solo la squadra di apertura impostata in Regole → Fasce di copertura.`],
-  'sb-file': ['Dati da SmartBusiness', `Con i report di SmartBusiness l'app calcola da sola clienti e vendite previsti, giorno per giorno e ora per ora (anche per la VLH). Su <b>www.smart-business.info</b>:<ol style="margin:6px 0 6px 18px;padding:0">
+  'sb-preferito': ['Il pulsante va nei preferiti', `Questo pulsante non funziona qui nell'app: va <b>trascinato</b> (tieni premuto e sposta) nella barra dei preferiti di Chrome. Poi lo premi quando sei dentro SmartBusiness.<br><br>Se la barra dei preferiti non si vede: <b>⌘ Maiusc B</b> su Mac, <b>Ctrl Maiusc B</b> su Windows.`],
+  'sb-file': ['Dati da SmartBusiness', `Con i report di SmartBusiness l'app calcola da sola clienti e vendite previsti, giorno per giorno e ora per ora (anche per la VLH).<br><br><b>Il modo più veloce</b> è il pulsante <b>⬇️ Scarica da SmartBusiness</b>: i report arrivano qui da soli. Se preferisci scaricarli a mano, su <b>www.smart-business.info</b>:<ol style="margin:6px 0 6px 18px;padding:0">
     <li><b>Reports → Analisi Fasce Orarie → Fasce Orarie per Data</b>. Imposta: Periodo (le date si scelgono dal calendario), Fasce Orarie = <b>Quarti d'ora</b>, tutti i giorni, il tuo locale, Tipo = <b>Sales + GC</b> (in fondo alla pagina).</li>
     <li>Esegui ed esporta in Excel (icona del dischetto → Excel) una volta per ogni <b>CDC</b>: <b>Tutti</b>, poi Mc Cafè, Front, Chiosco (e Drive, se c'è). Il CDC Tutti è indispensabile, gli altri servono a dividere vendite e clienti per canale.</li>
     <li><b>Altri Reports → Report Controllo VLH</b>: Periodo da oggi a 10 giorni dopo, il tuo locale, esporta in Excel (sono le previsioni ora per ora di SmartBusiness).</li>
@@ -2413,12 +2414,16 @@ function importAutoForecasts(input) {
 async function importSbFiles(input) {
   const files = [...(input.files || [])]; input.value = '';
   if (!files.length) return;
-  showModal(`<h3>Leggo i file SmartBusiness…</h3><p class="muted" id="sb-prog"></p>`);
+  await importSbBuffers(files.map((f) => ({ nome: f.name, buf: () => f.arrayBuffer() })));
+}
+/** Carica i report SmartBusiness (file scelti a mano o arrivati dal pulsante nei preferiti): [{ nome, buf }]. */
+async function importSbBuffers(files) {
+  showModal(`<h3>Leggo i report SmartBusiness…</h3><p class="muted" id="sb-prog"></p>`);
   const arch = JSON.parse(JSON.stringify(state.sbArch || { giorni: {}, prev: {} })), res = [];
   for (const [i, f] of files.entries()) {
-    const pr = document.getElementById('sb-prog'); if (pr) pr.textContent = `File ${i + 1} di ${files.length}: ${f.name}`;
-    try { res.push({ file: f.name, ...TurniSB.unisci(arch, await ImportaPersonale.leggiFile(await f.arrayBuffer())) }); }
-    catch (e) { res.push({ file: f.name, tipo: null }); }
+    const pr = document.getElementById('sb-prog'); if (pr) pr.textContent = `Report ${i + 1} di ${files.length}: ${f.nome}`;
+    try { res.push({ file: f.nome, ...TurniSB.unisci(arch, await ImportaPersonale.leggiFile(typeof f.buf === 'function' ? await f.buf() : f.buf)) }); }
+    catch (e) { res.push({ file: f.nome, tipo: null }); }
   }
   TurniSB.pota(arch);
   const json = TurniSB.crea(arch);
@@ -2439,6 +2444,79 @@ async function importSbFiles(input) {
       : `<div class="notice warn">Per calcolare le previsioni servono almeno ${TurniSB.MIN_GIORNI} giorni di vendite (Fasce orarie con CDC = Tutti): ora ce ne sono ${st.giorniTutti}. Scarica un periodo più lungo, l'ideale è un anno.</div>`}
     <div class="actions"><button class="btn primary" onclick="closeModal()">Chiudi</button></div>`);
   const md = document.querySelector('#modal .modal'); if (md) { md.style.maxWidth = '760px'; md.style.width = '96vw'; }
+}
+/*
+ * Scarica da SmartBusiness con il pulsante nei preferiti (sb-scarica.js). SmartBusiness non accetta richieste da
+ * altri siti, quindi il lavoro lo fa il preferito dentro le pagine di SmartBusiness; i report (solo i file Excel)
+ * tornano qui con postMessage dalla pagina dei report, e si caricano come "Carica i file SmartBusiness".
+ */
+const SB_REPORT_ORIGIN = 'https://tisssrsapi.timeware.it';
+const APP_BASE = location.origin + location.pathname.replace(/[^/]*$/, '');
+function sbBookmarklet() {
+  return `javascript:(function(){var s=document.createElement('script');s.src='${APP_BASE}sb-scarica.js?t='+Date.now();s.setAttribute('data-app','${APP_BASE}');document.body.appendChild(s);})()`;
+}
+const sbReady = () => !ui.locked && !ui.stale && !(TurniCloud.otherStore && TurniCloud.otherStore()) && !!state.config;
+function sbDal() { // primo giorno che manca nell'app (null = nessun dato di SmartBusiness)
+  const st = state.sbArch ? TurniSB.stato(state.sbArch) : null;
+  return st && st.tutti ? T.toIso(T.toDay(st.tutti) + 1) : null;
+}
+function openSmartBusiness() {
+  const info = { dal: sbDal(), locale: state.config.storeName || '' };
+  const w = window.open('https://www.smart-business.info/', 'turni-app:' + JSON.stringify(info));
+  if (!w) return showModal(`<h3>Chrome ha bloccato la scheda</h3><p>Permetti le finestre pop-up per questo sito e riprova.</p><div class="actions"><button class="btn primary" onclick="closeModal()">OK</button></div>`);
+  closeModal();
+}
+function showSbDownload() {
+  const dal = sbDal();
+  showModal(`<h3>⬇️ Scarica da SmartBusiness</h3>
+    <p>I report di SmartBusiness arrivano direttamente qui, senza compilare le pagine dei report e senza cercare file.</p>
+    <div class="card" style="padding:12px 14px;margin:10px 0">
+      <b>La prima volta:</b> trascina questo pulsante nella <b>barra dei preferiti</b> di Chrome (se non la vedi: ⌘ Maiusc B su Mac, Ctrl Maiusc B su Windows).
+      <div style="margin:10px 0 2px"><a href="${esc(sbBookmarklet())}" onclick="event.preventDefault();showInfo('sb-preferito')" title="Trascinalo nella barra dei preferiti" style="display:inline-flex;align-items:center;gap:6px;background:#ffbc0d;color:#000;padding:9px 16px;border-radius:10px;text-decoration:none;font-weight:700;cursor:grab;box-shadow:0 2px 6px rgba(0,0,0,.15)">📅 Turni: SmartBusiness</a> <span class="small muted">← trascinalo in alto</span></div>
+    </div>
+    <ol style="margin:6px 0 6px 18px;padding:0;line-height:1.6">
+      <li>Premi <b>Apri SmartBusiness</b> qui sotto ed entra con il tuo utente, se te lo chiede.</li>
+      <li>Premi il preferito <b>📅 Turni: SmartBusiness</b>, controlla il periodo e premi <b>Prepara i report</b>.</li>
+      <li>Si apre il primo report: premi di nuovo il preferito. I report arrivano qui da soli e le previsioni si ricalcolano.</li></ol>
+    <p class="small muted">${dal ? `Nell'app ci sono i dati fino al ${esc(T.itDate(T.toDay(dal) - 1))}: il preferito propone di partire dal giorno dopo.` : `Nell'app non ci sono ancora dati di SmartBusiness: la prima volta il preferito propone un anno intero.`} Serve Chrome (o Edge) su un computer.</p>
+    <div class="actions"><button class="btn" onclick="closeModal()">Chiudi</button><button class="btn primary" onclick="openSmartBusiness()">Apri SmartBusiness</button></div>`);
+}
+let sbPending = null;
+function sbAskImport() {
+  if (!sbPending) return;
+  if (!sbReady()) return setTimeout(sbAskImport, 1000); // prima l'accesso al locale
+  const d = sbPending, mio = String(state.config.storeName || '').trim();
+  const parole = mio.toLowerCase().split(/\s+/).filter((w) => w.length > 2);
+  const stesso = !mio || parole.some((w) => String(d.locale || '').toLowerCase().includes(w));
+  const dt = (iso) => (iso ? T.itDate(T.toDay(iso)) : '—');
+  showModal(`<h3>📥 Dati da SmartBusiness</h3>
+    <p>Sono arrivati <b>${d.files.length} report</b> di <b>${esc(d.locale || '—')}</b>, dal ${dt(d.dal)} al ${dt(d.al)}.</p>
+    ${stesso ? '' : `<div class="notice warn">⚠️ Attenzione: questa app è aperta sul locale <b>${esc(mio)}</b>, ma i report sono di <b>${esc(d.locale)}</b>. Caricali solo se sei sicuro che sia lo stesso locale.</div>`}
+    <p>Li carico in <b>${esc(mio || 'questo locale')}</b> e ricalcolo le previsioni?</p>
+    <div class="actions"><button class="btn" onclick="sbPending=null;closeModal()">Annulla</button><button class="btn ${stesso ? 'primary' : 'danger'}" onclick="const d=sbPending;sbPending=null;importSbBuffers(d.files)">Carica</button></div>`);
+}
+window.addEventListener('message', (ev) => {
+  if (ev.origin !== SB_REPORT_ORIGIN) return;
+  const d = ev.data;
+  if (!d || d.tipo !== 'turni-sb' || !Array.isArray(d.files) || !d.files.length || d.files.length > 12) return;
+  const files = d.files.filter((f) => f && typeof f.nome === 'string' && f.buf instanceof ArrayBuffer && f.buf.byteLength < 30e6)
+    .map((f) => ({ nome: f.nome.slice(0, 80), buf: f.buf }));
+  if (files.length !== d.files.length) return;
+  try { ev.source.postMessage({ tipo: 'turni-sb-ricevuto' }, SB_REPORT_ORIGIN); } catch (e) { /* niente */ }
+  sbPending = { files, locale: String(d.locale || '').slice(0, 80), dal: /^\d{4}-\d\d-\d\d$/.test(d.dal) ? d.dal : null, al: /^\d{4}-\d\d-\d\d$/.test(d.al) ? d.al : null };
+  try { window.focus(); } catch (e) { /* niente */ }
+  sbAskImport();
+});
+// aperta dal preferito (?sb=1): appena l'app è pronta lo dice alla pagina dei report, che manda i dati
+if (/[?&]sb=1(&|$)/.test(location.search)) {
+  try { history.replaceState(null, '', location.pathname + location.search.replace(/[?&]sb=1(?=&|$)/, '').replace(/^&/, '?') + location.hash); } catch (e) { /* niente */ }
+  let n = 0;
+  const pronto = () => {
+    if (sbPending || !window.opener || n++ > 300) return;
+    if (sbReady()) try { window.opener.postMessage({ tipo: 'turni-sb-pronto' }, SB_REPORT_ORIGIN); } catch (e) { /* niente */ }
+    setTimeout(pronto, 2000);
+  };
+  setTimeout(pronto, 500);
 }
 /** Vendite e GC del giorno divise per canale, con le quote medie delle ultime 4 settimane (d.canali = { chiosco: { s, g } ... }). */
 const CANALI = { chiosco: 'Kiosk', mccafe: 'McCafé', front: 'Front', mcdelivery: 'McDelivery', drive: 'Drive', altro: 'Altro' };
@@ -2774,7 +2852,8 @@ function renderPrevisioni() {
   <div class="toolbar">
     <button class="btn" onclick="moveWeek(-1)">◀</button><div class="week">${T.weekLabel(ui.ws)}</div><button class="btn" onclick="moveWeek(1)">▶</button>
     <div class="spacer"></div>
-    <label class="btn primary" title="Report Excel scaricati da SmartBusiness">Carica i file SmartBusiness<input type="file" multiple accept=".xlsx,.xls" style="display:none" onchange="importSbFiles(this)"></label> ${ib('sb-file')}
+    ${COMPACT ? '' : `<button class="btn primary" onclick="showSbDownload()" title="I report di SmartBusiness arrivano qui con il pulsante nei preferiti">⬇️ Scarica da SmartBusiness</button>`}
+    <label class="btn" title="Report Excel scaricati da SmartBusiness">Carica i file SmartBusiness<input type="file" multiple accept=".xlsx,.xls" style="display:none" onchange="importSbFiles(this)"></label> ${ib('sb-file')}
     <label class="btn" title="Carica il file previsioni-app.json">📥 Carica previsioni automatiche<input type="file" accept=".json,application/json" style="display:none" onchange="importAutoForecasts(this)"></label>
     <button class="btn" onclick="copyFcPrev()">Copia dalla settimana precedente</button>
     <button class="btn" onclick="clearFc()">Svuota la settimana</button>
