@@ -2460,6 +2460,12 @@ function sbDal() { // primo giorno che manca nell'app (null = nessun dato di Sma
   const st = state.sbArch ? TurniSB.stato(state.sbArch) : null;
   return st && st.tutti ? T.toIso(T.toDay(st.tutti) + 1) : null;
 }
+async function copySbBookmarklet(btn) {
+  const t = sbBookmarklet();
+  try { await navigator.clipboard.writeText(t); }
+  catch (e) { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); }
+  btn.textContent = '✅ Copiato';
+}
 function openSmartBusiness() {
   const info = { dal: sbDal(), locale: state.config.storeName || '' };
   const w = window.open('https://www.smart-business.info/', 'turni-app:' + JSON.stringify(info));
@@ -2472,7 +2478,13 @@ function showSbDownload() {
     <p>I report di SmartBusiness arrivano direttamente qui, senza compilare le pagine dei report e senza cercare file.</p>
     <div class="card" style="padding:12px 14px;margin:10px 0">
       <b>La prima volta:</b> trascina questo pulsante nella <b>barra dei preferiti</b> di Chrome (se non la vedi: ⌘ Maiusc B su Mac, Ctrl Maiusc B su Windows).
-      <div style="margin:10px 0 2px"><a href="${esc(sbBookmarklet())}" onclick="event.preventDefault();showInfo('sb-preferito')" title="Trascinalo nella barra dei preferiti" style="display:inline-flex;align-items:center;gap:6px;background:#ffbc0d;color:#000;padding:9px 16px;border-radius:10px;text-decoration:none;font-weight:700;cursor:grab;box-shadow:0 2px 6px rgba(0,0,0,.15)">📅 Turni: SmartBusiness</a> <span class="small muted">← trascinalo in alto</span></div>
+      <div style="margin:10px 0 2px"><a href="${esc(sbBookmarklet())}" onclick="event.preventDefault();showInfo('sb-preferito')" title="Trascinalo nella barra dei preferiti" style="display:inline-flex;align-items:center;gap:6px;background:#ffbc0d;color:#000;padding:9px 16px;border-radius:10px;text-decoration:none;font-weight:700;cursor:grab;box-shadow:0 2px 6px rgba(0,0,0,.15)">📅 Turni: SmartBusiness</a> <span class="small muted">← trascinalo in alto</span>
+      <details style="margin-top:10px"><summary class="link" style="cursor:pointer">Non riesco a trascinarlo</summary>
+        <ol style="margin:8px 0 0 18px;padding:0;line-height:1.6">
+          <li>Premi <button class="btn" style="padding:4px 10px" onclick="copySbBookmarklet(this)">📋 Copia il preferito</button></li>
+          <li>Fai clic con il tasto destro sulla <b>barra dei preferiti</b> (in alto, sotto l'indirizzo) e scegli <b>Aggiungi pagina…</b></li>
+          <li>Come <b>Nome</b> scrivi <i>Turni: SmartBusiness</i>; nel campo <b>URL</b> cancella quello che c'è e incolla (⌘ V su Mac, Ctrl V su Windows). Poi <b>Salva</b>.</li></ol>
+      </details></div>
     </div>
     <ol style="margin:6px 0 6px 18px;padding:0;line-height:1.6">
       <li>Premi <b>Apri SmartBusiness</b> qui sotto ed entra con il tuo utente, se te lo chiede.</li>
