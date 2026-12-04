@@ -2460,6 +2460,10 @@ function sbDal() { // primo giorno che manca nell'app (null = nessun dato di Sma
   const st = state.sbArch ? TurniSB.stato(state.sbArch) : null;
   return st && st.tutti ? T.toIso(T.toDay(st.tutti) + 1) : null;
 }
+function sbAggiornato() { // true = nell'app ci sono già i dati fino a ieri: non serve scaricare
+  const dal = sbDal();
+  return !!dal && T.toDay(dal) >= T.todayDay();
+}
 async function copySbBookmarklet(btn) {
   const t = sbBookmarklet();
   try { await navigator.clipboard.writeText(t); }
@@ -2473,8 +2477,9 @@ function openSmartBusiness() {
   closeModal();
 }
 function showSbDownload() {
-  const dal = sbDal();
+  const dal = sbDal(), ok = sbAggiornato();
   showModal(`<h3>⬇️ Scarica da SmartBusiness</h3>
+    ${ok ? `<div class="notice" style="background:#e5f4e4;border-color:#9fd39b;font-size:15px">✅ <b>Non c'è bisogno di scaricare:</b> nell'app ci sono già i dati fino a ieri (${esc(T.itDate(T.todayDay() - 1))}). Torna domani per i dati di oggi.</div>` : ''}
     <p>I report di SmartBusiness arrivano direttamente qui, senza compilare le pagine dei report e senza cercare file.</p>
     <div class="card" style="padding:12px 14px;margin:10px 0">
       <b>📖 La prima volta (una volta sola): metti il pulsante nei preferiti di Chrome</b> <span class="small muted">(vale per Mac e Windows)</span>
@@ -2497,7 +2502,7 @@ function showSbDownload() {
       <li>Premi il preferito <b>📅 Turni: SmartBusiness</b>, controlla il periodo e premi <b>Prepara i report</b>.</li>
       <li>Si apre il primo report: premi di nuovo il preferito e lascia aperta quella scheda per un paio di minuti. I report arrivano qui da soli: conferma e le previsioni si ricalcolano.</li></ol>
     <p class="small muted">${dal ? `Nell'app ci sono i dati fino al ${esc(T.itDate(T.toDay(dal) - 1))}: il preferito propone di partire dal giorno dopo.` : `Nell'app non ci sono ancora dati di SmartBusiness: la prima volta il preferito propone un anno intero.`} Serve Chrome (o Edge) su un computer.</p>
-    <div class="actions"><button class="btn" onclick="closeModal()">Chiudi</button><button class="btn primary" onclick="openSmartBusiness()">Apri SmartBusiness</button></div>`);
+    <div class="actions">${ok ? `<button class="btn" onclick="openSmartBusiness()">Scarica comunque</button><button class="btn primary" onclick="closeModal()">OK</button>` : `<button class="btn" onclick="closeModal()">Chiudi</button><button class="btn primary" onclick="openSmartBusiness()">Apri SmartBusiness</button>`}</div>`);
 }
 let sbPending = null;
 function sbAskImport() {
@@ -2870,7 +2875,7 @@ function renderPrevisioni() {
   <div class="toolbar">
     <button class="btn" onclick="moveWeek(-1)">◀</button><div class="week">${T.weekLabel(ui.ws)}</div><button class="btn" onclick="moveWeek(1)">▶</button>
     <div class="spacer"></div>
-    ${COMPACT ? '' : `<button class="btn primary" onclick="showSbDownload()" title="I report di SmartBusiness arrivano qui con il pulsante nei preferiti">⬇️ Scarica da SmartBusiness</button>`}
+    ${COMPACT ? '' : sbAggiornato() ? `<button class="btn" onclick="showSbDownload()" title="Nell'app ci sono già i dati fino a ieri: non serve scaricarli">✅ Dati SmartBusiness aggiornati</button>` : `<button class="btn primary" onclick="showSbDownload()" title="I report di SmartBusiness arrivano qui con il pulsante nei preferiti">⬇️ Scarica da SmartBusiness</button>`}
     <label class="btn" title="Report Excel scaricati da SmartBusiness">Carica i file SmartBusiness<input type="file" multiple accept=".xlsx,.xls" style="display:none" onchange="importSbFiles(this)"></label> ${ib('sb-file')}
     <label class="btn" title="Carica il file previsioni-app.json">📥 Carica previsioni automatiche<input type="file" accept=".json,application/json" style="display:none" onchange="importAutoForecasts(this)"></label>
     <button class="btn" onclick="copyFcPrev()">Copia dalla settimana precedente</button>

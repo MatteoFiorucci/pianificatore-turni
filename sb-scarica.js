@@ -94,6 +94,21 @@
     try { cerca(JSON.parse(t)); } catch (e) { return []; }
     return trovati.filter((r) => /\((\d+)\)\s*$/.test(r.Locale)).map((r) => ({ nome: r.Locale, id: Number(/\((\d+)\)\s*$/.exec(r.Locale)[1]), drive: r.Drive === 'S', cafe: r.Cafe === 'S', chiosco: r.Chiosco === 'S', front: r.Front === 'S' }));
   }
+  // Dati già aggiornati fino a ieri (secondo l'app, o l'ultimo scaricamento di questo locale): lo dice prima di tutto
+  function giaAggiornati(elenco, suggerito) {
+    let mem = {}; try { mem = JSON.parse(localStorage.getItem(MEM) || '{}'); } catch (e) { /* niente */ }
+    const ieri = iso(piu(oggi(), -1));
+    const si = suggerito && suggerito.dal ? suggerito.dal > ieri
+      : !suggerito && elenco.length === 1 && mem[elenco[0].nome] ? mem[elenco[0].nome] >= ieri : false;
+    if (!si) return Promise.resolve(false);
+    const b = box('<p style="margin:0;font-size:16px">✅ <b>Non c\'è bisogno di scaricare:</b> i dati sono già aggiornati fino a ieri (' + itData(piu(oggi(), -1)) + ').</p>'
+      + '<p style="margin:8px 0 0;font-size:13px;color:#555">I dati di oggi si possono scaricare da domani.</p>'
+      + '<p style="margin:12px 0 0;display:flex;gap:8px"><button id="tsb-chiudi" style="' + BTN + '">OK, chiudi</button><button id="tsb-comunque" style="' + BTN2 + '">Scarica comunque</button></p>');
+    return new Promise((res) => {
+      b.querySelector('#tsb-chiudi').addEventListener('click', () => { b.remove(); res(true); });
+      b.querySelector('#tsb-comunque').addEventListener('click', () => { b.remove(); res(false); });
+    });
+  }
   function chiediPeriodo(elenco, suggerito) {
     let mem = {}; try { mem = JSON.parse(localStorage.getItem(MEM) || '{}'); } catch (e) { /* niente */ }
     const ieri = piu(oggi(), -1);
@@ -142,6 +157,7 @@
     if (!hdr) return errore('Non riesco a collegarmi. Ricarica la pagina di SmartBusiness (o rientra) e premi di nuovo il preferito.');
     const elenco = await locali(hdr);
     if (!elenco.length) return errore('Non trovo il tuo locale in SmartBusiness.');
+    if (await giaAggiornati(elenco, suggerito)) return;
     const scelta = await chiediPeriodo(elenco, suggerito);
     if (!scelta) return;
     const { loc, a, b } = scelta, utente = localStorage.getItem('user') || '';
