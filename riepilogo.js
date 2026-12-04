@@ -217,15 +217,15 @@
     return new Blob([...parts, ...central, end], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
   }
   const xe = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
-  // stili: 0 normale · 1 titolo · 2 giorni · 3 nome (bordo) · 4 orario (bordo, centrato) · 5 riposo (bordo, blu) · 6 assenza (bordo) · 7 "DAL/AL" · 8 numero data · 9 mese · 10 marchio · 11 società · 12 104/congedo (giallo, grassetto)
+  // stili: 0 normale · 1 titolo · 2 giorni · 3 nome (bordo) · 4 orario (bordo, centrato) · 5 riposo (bordo, blu) · 6 assenza (bordo) · 7 "DAL/AL" · 8 numero data · 9 mese · 10 marchio · 11 società
   const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
-<fonts count="9"><font><sz val="12"/><name val="Arial"/></font><font><sz val="32"/><name val="Arial"/></font><font><sz val="11"/><name val="Arial"/></font><font><sz val="13"/><name val="Arial"/></font>
-<font><sz val="12"/><color rgb="FF1D3FC4"/><name val="Arial"/></font><font><sz val="9"/><name val="Arial"/></font><font><sz val="24"/><name val="Arial"/></font><font><b/><sz val="14"/><name val="Arial"/></font><font><b/><sz val="12"/><name val="Arial"/></font></fonts>
-<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFE14D"/><bgColor indexed="64"/></patternFill></fill></fills>
+<fonts count="8"><font><sz val="12"/><name val="Arial"/></font><font><sz val="32"/><name val="Arial"/></font><font><sz val="11"/><name val="Arial"/></font><font><sz val="13"/><name val="Arial"/></font>
+<font><sz val="12"/><color rgb="FF1D3FC4"/><name val="Arial"/></font><font><sz val="9"/><name val="Arial"/></font><font><sz val="24"/><name val="Arial"/></font><font><b/><sz val="14"/><name val="Arial"/></font></fonts>
+<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>
 <borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FF000000"/></left><right style="thin"><color rgb="FF000000"/></right><top style="thin"><color rgb="FF000000"/></top><bottom style="thin"><color rgb="FF000000"/></bottom><diagonal/></border></borders>
 <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-<cellXfs count="13">
+<cellXfs count="12">
 <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
 <xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment vertical="center"/></xf>
 <xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="bottom"/></xf>
@@ -238,7 +238,6 @@
 <xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>
 <xf numFmtId="0" fontId="7" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>
 <xf numFmtId="0" fontId="7" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="right"/></xf>
-<xf numFmtId="0" fontId="8" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
 </cellXfs></styleSheet>`;
   const COLS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
   function foglio(t, h) {
