@@ -2473,23 +2473,30 @@ function openSmartBusiness() {
   closeModal();
 }
 function showSbDownload() {
-  const dal = sbDal();
+  const dal = sbDal(), mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+  const K = mac ? '⌘' : 'Ctrl', GEST = mac ? '⌘ + Opzione + B' : 'Ctrl + Maiusc + O';
   showModal(`<h3>⬇️ Scarica da SmartBusiness</h3>
     <p>I report di SmartBusiness arrivano direttamente qui, senza compilare le pagine dei report e senza cercare file.</p>
     <div class="card" style="padding:12px 14px;margin:10px 0">
-      <b>La prima volta:</b> trascina questo pulsante nella <b>barra dei preferiti</b> di Chrome (se non la vedi: ⌘ Maiusc B su Mac, Ctrl Maiusc B su Windows).
-      <div style="margin:10px 0 2px"><a href="${esc(sbBookmarklet())}" onclick="event.preventDefault();showInfo('sb-preferito')" title="Trascinalo nella barra dei preferiti" style="display:inline-flex;align-items:center;gap:6px;background:#ffbc0d;color:#000;padding:9px 16px;border-radius:10px;text-decoration:none;font-weight:700;cursor:grab;box-shadow:0 2px 6px rgba(0,0,0,.15)">📅 Turni: SmartBusiness</a> <span class="small muted">← trascinalo in alto</span>
-      <details style="margin-top:10px"><summary class="link" style="cursor:pointer">Non riesco a trascinarlo</summary>
-        <ol style="margin:8px 0 0 18px;padding:0;line-height:1.6">
-          <li>Premi <button class="btn" style="padding:4px 10px" onclick="copySbBookmarklet(this)">📋 Copia il preferito</button></li>
-          <li>Fai clic con il tasto destro sulla <b>barra dei preferiti</b> (in alto, sotto l'indirizzo) e scegli <b>Aggiungi pagina…</b></li>
-          <li>Come <b>Nome</b> scrivi <i>Turni: SmartBusiness</i>; nel campo <b>URL</b> cancella quello che c'è e incolla (⌘ V su Mac, Ctrl V su Windows). Poi <b>Salva</b>.</li></ol>
-      </details></div>
+      <b>📖 La prima volta (una volta sola): metti il pulsante nei preferiti di Chrome</b>
+      <ol style="margin:8px 0 0 18px;padding:0;line-height:1.65">
+        <li><b>Fai comparire la barra dei preferiti</b>: premi insieme <b>${K} + Maiusc + B</b>. Sotto la barra dell'indirizzo compare una striscia sottile: è la barra dei preferiti (se c'era già, va bene così).</li>
+        <li><b>Modo veloce</b>: tieni premuto il pulsante giallo qui sotto e trascinalo su quella striscia, poi lascialo.
+          <div style="margin:8px 0 4px"><a href="${esc(sbBookmarklet())}" onclick="event.preventDefault();showInfo('sb-preferito')" title="Trascinalo nella barra dei preferiti" style="display:inline-flex;align-items:center;gap:6px;background:#ffbc0d;color:#000;padding:9px 16px;border-radius:10px;text-decoration:none;font-weight:700;cursor:grab;box-shadow:0 2px 6px rgba(0,0,0,.15)">📅 Turni: SmartBusiness</a> <span class="small muted">← trascinalo in alto</span></div></li>
+        <li><b>Se il trascinamento non funziona</b>, fallo a mano:
+          <ol type="a" style="margin:4px 0 0 18px;padding:0">
+            <li>premi <button class="btn" style="padding:4px 10px" onclick="copySbBookmarklet(this)">📋 Copia il preferito</button> (non succede niente di visibile: è normale);</li>
+            <li>fai clic con il <b>tasto destro</b> su un punto vuoto della barra dei preferiti e scegli <b>Aggiungi pagina…</b><br><span class="small muted">Se non c'è: premi <b>${GEST}</b> (Gestione preferiti), poi i tre puntini <b>⋮</b> in alto a destra → <b>Aggiungi nuovo preferito</b>.</span></li>
+            <li>in <b>Nome</b> scrivi <i>Turni: SmartBusiness</i>;</li>
+            <li>in <b>URL</b> cancella quello che c'è e incolla con <b>${K} + V</b>;</li>
+            <li>premi <b>Salva</b>.</li></ol></li>
+        <li><b>Controlla</b>: nella barra dei preferiti ora c'è <b>📅 Turni: SmartBusiness</b>. Fatto: non serve rifarlo.</li></ol>
     </div>
+    <b>Ogni volta che vuoi aggiornare i dati:</b>
     <ol style="margin:6px 0 6px 18px;padding:0;line-height:1.6">
       <li>Premi <b>Apri SmartBusiness</b> qui sotto ed entra con il tuo utente, se te lo chiede.</li>
       <li>Premi il preferito <b>📅 Turni: SmartBusiness</b>, controlla il periodo e premi <b>Prepara i report</b>.</li>
-      <li>Si apre il primo report: premi di nuovo il preferito. I report arrivano qui da soli e le previsioni si ricalcolano.</li></ol>
+      <li>Si apre il primo report: premi di nuovo il preferito e lascia aperta quella scheda per un paio di minuti. I report arrivano qui da soli: conferma e le previsioni si ricalcolano.</li></ol>
     <p class="small muted">${dal ? `Nell'app ci sono i dati fino al ${esc(T.itDate(T.toDay(dal) - 1))}: il preferito propone di partire dal giorno dopo.` : `Nell'app non ci sono ancora dati di SmartBusiness: la prima volta il preferito propone un anno intero.`} Serve Chrome (o Edge) su un computer.</p>
     <div class="actions"><button class="btn" onclick="closeModal()">Chiudi</button><button class="btn primary" onclick="openSmartBusiness()">Apri SmartBusiness</button></div>`);
 }
