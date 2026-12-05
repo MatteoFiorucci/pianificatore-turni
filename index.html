@@ -2523,6 +2523,11 @@ function sbAskImport() {
     <p>Li carico in <b>${esc(mio || 'questo locale')}</b> e ricalcolo le previsioni?</p>
     <div class="actions"><button class="btn" onclick="sbPending=null;closeModal()">Annulla</button><button class="btn ${stesso ? 'primary' : 'danger'}" onclick="const d=sbPending;sbPending=null;importSbBuffers(d.files)">Carica</button></div>`);
 }
+// il preferito, sulla pagina di SmartBusiness aperta da qui, chiede fino a che giorno ci sono i dati (solo date e nome del locale)
+window.addEventListener('message', (ev) => {
+  if (ev.origin !== 'https://www.smart-business.info' || !ev.data || ev.data.tipo !== 'turni-sb-info?' || !sbReady()) return;
+  try { ev.source.postMessage({ tipo: 'turni-sb-info', info: { dal: sbDal(), ultimo: sbUltimo(), locale: state.config.storeName || '' } }, ev.origin); } catch (e) { /* niente */ }
+});
 window.addEventListener('message', (ev) => {
   if (ev.origin !== SB_REPORT_ORIGIN) return;
   const d = ev.data;

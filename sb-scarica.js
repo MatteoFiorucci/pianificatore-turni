@@ -124,6 +124,7 @@
       const l = loc();
       let dal, nota;
       if (suggerito && suggerito.dal) { dal = daIso(suggerito.dal); nota = suggerito.dal > iso(ieri) ? 'Nell\'app i dati sono già aggiornati: puoi comunque riscaricare gli ultimi giorni.' : 'Nell\'app ci sono i dati fino al ' + itData(piu(dal, -1)) + ': parto dal giorno dopo.'; }
+      else if (suggerito && suggerito.ultimo) { dal = piu(ieri, -364); nota = 'Le previsioni di questo locale arrivano già in automatico (dati fino al ' + itData(daIso(suggerito.ultimo)) + '). Se scarichi da qui, la prima volta prendo un anno intero, così nell\'app c\'è tutto lo storico (ci mette qualche secondo in più).'; }
       else if (suggerito) { dal = piu(ieri, -364); nota = 'Nell\'app non ci sono ancora dati di SmartBusiness: scarico un anno intero (serve per confrontare con l\'anno scorso; ci mette qualche secondo in più).'; }
       else if (mem[l.nome]) { dal = piu(daIso(mem[l.nome]), 1); nota = 'L\'ultima volta hai scaricato fino al ' + itData(daIso(mem[l.nome])) + ': parto dal giorno dopo.'; }
       else { dal = piu(ieri, -59); nota = 'Propongo gli ultimi 60 giorni.'; }
@@ -147,6 +148,20 @@
       });
     });
   }
+  // Se la scheda è stata aperta dall'app, chiede all'app (aperta nell'altra scheda) i dati di adesso:
+  // window.name può essere vecchio (scheda aperta prima di un aggiornamento dei dati o dell'app).
+  function chiediAllApp() {
+    return new Promise((res) => {
+      let op = null; try { op = window.opener; } catch (e) { /* niente */ }
+      if (!op) return res(null);
+      const origine = new URL(APP).origin;
+      const fine = (v) => { clearTimeout(t); window.removeEventListener('message', f); res(v); };
+      const f = (ev) => { if (ev.origin === origine && ev.data && ev.data.tipo === 'turni-sb-info') fine(ev.data.info || null); };
+      const t = setTimeout(() => fine(null), 1500);
+      window.addEventListener('message', f);
+      try { op.postMessage({ tipo: 'turni-sb-info?' }, origine); } catch (e) { fine(null); }
+    });
+  }
   async function suSmartBusiness() {
     // l'app, quando apre SmartBusiness, scrive in window.name da che giorno servono i dati
     let suggerito = null;
@@ -157,6 +172,8 @@
     if (!hdr) return errore('Non riesco a collegarmi. Ricarica la pagina di SmartBusiness (o rientra) e premi di nuovo il preferito.');
     const elenco = await locali(hdr);
     if (!elenco.length) return errore('Non trovo il tuo locale in SmartBusiness.');
+    const fresco = await chiediAllApp();
+    if (fresco) { suggerito = fresco; try { window.name = 'turni-app:' + JSON.stringify(fresco); } catch (e) { /* niente */ } }
     if (await giaAggiornati(elenco, suggerito)) return;
     const scelta = await chiediPeriodo(elenco, suggerito);
     if (!scelta) return;
