@@ -98,8 +98,8 @@
   function giaAggiornati(elenco, suggerito) {
     let mem = {}; try { mem = JSON.parse(localStorage.getItem(MEM) || '{}'); } catch (e) { /* niente */ }
     const ieri = iso(piu(oggi(), -1));
-    const si = suggerito && suggerito.dal ? suggerito.dal > ieri
-      : !suggerito && elenco.length === 1 && mem[elenco[0].nome] ? mem[elenco[0].nome] >= ieri : false;
+    const si = suggerito ? (suggerito.dal && suggerito.dal > ieri) || (suggerito.ultimo && suggerito.ultimo >= ieri)
+      : elenco.length === 1 && mem[elenco[0].nome] ? mem[elenco[0].nome] >= ieri : false;
     if (!si) return Promise.resolve(false);
     const b = box('<p style="margin:0;font-size:16px">✅ <b>Non c\'è bisogno di scaricare:</b> i dati sono già aggiornati fino a ieri (' + itData(piu(oggi(), -1)) + ').</p>'
       + '<p style="margin:8px 0 0;font-size:13px;color:#555">I dati di oggi si possono scaricare da domani.</p>'

@@ -2460,9 +2460,14 @@ function sbDal() { // primo giorno che manca nell'app (null = nessun dato di Sma
   const st = state.sbArch ? TurniSB.stato(state.sbArch) : null;
   return st && st.tutti ? T.toIso(T.toDay(st.tutti) + 1) : null;
 }
+function sbUltimo() { // ultimo giorno con i dati veri di SmartBusiness: dall'archivio nell'app o dalle previsioni automatiche del Mac
+  const dal = sbDal(), up = state.autoForecast && /^\d{4}-\d\d-\d\d$/.test(state.autoForecast.upTo || '') ? state.autoForecast.upTo : null;
+  const a = dal ? T.toIso(T.toDay(dal) - 1) : null;
+  return a && up ? (a > up ? a : up) : a || up;
+}
 function sbAggiornato() { // true = nell'app ci sono già i dati fino a ieri: non serve scaricare
-  const dal = sbDal();
-  return !!dal && T.toDay(dal) >= T.todayDay();
+  const u = sbUltimo();
+  return !!u && T.toDay(u) >= T.todayDay() - 1;
 }
 async function copySbBookmarklet(btn) {
   const t = sbBookmarklet();
@@ -2471,7 +2476,7 @@ async function copySbBookmarklet(btn) {
   btn.textContent = '✅ Copiato';
 }
 function openSmartBusiness() {
-  const info = { dal: sbDal(), locale: state.config.storeName || '' };
+  const info = { dal: sbDal(), ultimo: sbUltimo(), locale: state.config.storeName || '' };
   const w = window.open('https://www.smart-business.info/', 'turni-app:' + JSON.stringify(info));
   if (!w) return showModal(`<h3>Chrome ha bloccato la scheda</h3><p>Permetti le finestre pop-up per questo sito e riprova.</p><div class="actions"><button class="btn primary" onclick="closeModal()">OK</button></div>`);
   closeModal();
@@ -2501,7 +2506,7 @@ function showSbDownload() {
       <li>Premi <b>Apri SmartBusiness</b> qui sotto ed entra con il tuo utente, se te lo chiede.</li>
       <li>Premi il preferito <b>📅 Turni: SmartBusiness</b>, controlla il periodo e premi <b>Prepara i report</b>.</li>
       <li>Si apre il primo report: premi di nuovo il preferito e lascia aperta quella scheda per un paio di minuti. I report arrivano qui da soli: conferma e le previsioni si ricalcolano.</li></ol>
-    <p class="small muted">${dal ? `Nell'app ci sono i dati fino al ${esc(T.itDate(T.toDay(dal) - 1))}: il preferito propone di partire dal giorno dopo.` : `Nell'app non ci sono ancora dati di SmartBusiness: la prima volta il preferito propone un anno intero.`} Serve Chrome (o Edge) su un computer.</p>
+    <p class="small muted">${dal ? `Nell'app ci sono i dati fino al ${esc(T.itDate(T.toDay(dal) - 1))}: il preferito propone di partire dal giorno dopo.` : sbUltimo() ? `Le previsioni di questo locale arrivano in automatico (dati fino al ${esc(T.itDate(T.toDay(sbUltimo())))}). Se le scarichi da qui, la prima volta il preferito propone un anno intero, così l'app ha tutto lo storico.` : `Nell'app non ci sono ancora dati di SmartBusiness: la prima volta il preferito propone un anno intero.`} Serve Chrome (o Edge) su un computer.</p>
     <div class="actions">${ok ? `<button class="btn" onclick="openSmartBusiness()">Scarica comunque</button><button class="btn primary" onclick="closeModal()">OK</button>` : `<button class="btn" onclick="closeModal()">Chiudi</button><button class="btn primary" onclick="openSmartBusiness()">Apri SmartBusiness</button>`}</div>`);
 }
 let sbPending = null;
