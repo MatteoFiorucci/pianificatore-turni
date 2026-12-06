@@ -2441,6 +2441,7 @@ async function importSbBuffers(files) {
     <table class="list"><thead><tr><th>File</th><th>Report</th><th>Periodo</th></tr></thead><tbody>${rows}</tbody></table>
     <p class="small" style="margin-top:10px">Nell'app ora ci sono: ${['tutti', 'mccafe', 'front', 'chiosco', 'drive'].filter((k) => st[k]).map((k) => `${NOMI[k]} fino al <b>${dt(st[k])}</b>`).join(', ') || 'nessuna vendita'}${st.previsioni ? `; previsioni SmartBusiness fino al <b>${dt(st.previsioni)}</b>` : ''}.</p>
     ${json ? `<div class="notice info">Previsioni ricalcolate per ${r.giorni} giorni.${r.bloccati ? ` ${r.bloccati} giorni di settimane con i turni già fatti sono rimasti fermi.` : ''}${r.manuali ? ` ${r.manuali} valori scritti a mano sono rimasti com'erano.` : ''}</div>`
+      : state.autoForecast && state.autoForecast.upTo ? `<div class="notice info">Dati salvati. Le previsioni di questo locale arrivano già in automatico, quindi restano quelle.</div>`
       : `<div class="notice warn">Per calcolare le previsioni servono almeno ${TurniSB.MIN_GIORNI} giorni di vendite (Fasce orarie con CDC = Tutti): ora ce ne sono ${st.giorniTutti}. Scarica un periodo più lungo, l'ideale è un anno.</div>`}
     <div class="actions"><button class="btn primary" onclick="closeModal()">Chiudi</button></div>`);
   const md = document.querySelector('#modal .modal'); if (md) { md.style.maxWidth = '760px'; md.style.width = '96vw'; }
@@ -2506,7 +2507,7 @@ function showSbDownload() {
       <li>Premi <b>Apri SmartBusiness</b> qui sotto ed entra con il tuo utente, se te lo chiede.</li>
       <li>Premi il preferito <b>📅 Turni: SmartBusiness</b>, controlla il periodo e premi <b>Prepara i report</b>.</li>
       <li>Si apre il primo report: premi di nuovo il preferito e lascia aperta quella scheda per un paio di minuti. I report arrivano qui da soli: conferma e le previsioni si ricalcolano.</li></ol>
-    <p class="small muted">${dal ? `Nell'app ci sono i dati fino al ${esc(T.itDate(T.toDay(dal) - 1))}: il preferito propone di partire dal giorno dopo.` : sbUltimo() ? `Le previsioni di questo locale arrivano in automatico (dati fino al ${esc(T.itDate(T.toDay(sbUltimo())))}). Se le scarichi da qui, la prima volta il preferito propone un anno intero, così l'app ha tutto lo storico.` : `Nell'app non ci sono ancora dati di SmartBusiness: la prima volta il preferito propone un anno intero.`} Serve Chrome (o Edge) su un computer.</p>
+    <p class="small muted">${sbUltimo() ? `Nell'app ci sono i dati fino al ${esc(T.itDate(T.toDay(sbUltimo())))}: il preferito propone solo i giorni che mancano, dal giorno dopo.` : `Nell'app non ci sono ancora dati di SmartBusiness: la prima volta il preferito propone un anno intero.`} Serve Chrome (o Edge) su un computer.</p>
     <div class="actions">${ok ? `<button class="btn" onclick="openSmartBusiness()">Scarica comunque</button><button class="btn primary" onclick="closeModal()">OK</button>` : `<button class="btn" onclick="closeModal()">Chiudi</button><button class="btn primary" onclick="openSmartBusiness()">Apri SmartBusiness</button>`}</div>`);
 }
 let sbPending = null;

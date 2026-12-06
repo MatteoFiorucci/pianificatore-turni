@@ -123,8 +123,8 @@
     const aggiorna = () => {
       const l = loc();
       let dal, nota;
-      if (suggerito && suggerito.dal) { dal = daIso(suggerito.dal); nota = suggerito.dal > iso(ieri) ? 'Nell\'app i dati sono già aggiornati: puoi comunque riscaricare gli ultimi giorni.' : 'Nell\'app ci sono i dati fino al ' + itData(piu(dal, -1)) + ': parto dal giorno dopo.'; }
-      else if (suggerito && suggerito.ultimo) { dal = piu(ieri, -364); nota = 'Le previsioni di questo locale arrivano già in automatico (dati fino al ' + itData(daIso(suggerito.ultimo)) + '). Se scarichi da qui, la prima volta prendo un anno intero, così nell\'app c\'è tutto lo storico (ci mette qualche secondo in più).'; }
+      if (suggerito && suggerito.ultimo) { dal = piu(daIso(suggerito.ultimo), 1); nota = dal > ieri ? 'Nell\'app i dati sono già aggiornati: puoi comunque riscaricare gli ultimi giorni.' : 'Nell\'app ci sono i dati fino al ' + itData(daIso(suggerito.ultimo)) + ': scarico solo i giorni che mancano.'; }
+      else if (suggerito && suggerito.dal) { dal = daIso(suggerito.dal); nota = suggerito.dal > iso(ieri) ? 'Nell\'app i dati sono già aggiornati: puoi comunque riscaricare gli ultimi giorni.' : 'Nell\'app ci sono i dati fino al ' + itData(piu(dal, -1)) + ': parto dal giorno dopo.'; }
       else if (suggerito) { dal = piu(ieri, -364); nota = 'Nell\'app non ci sono ancora dati di SmartBusiness: scarico un anno intero (serve per confrontare con l\'anno scorso; ci mette qualche secondo in più).'; }
       else if (mem[l.nome]) { dal = piu(daIso(mem[l.nome]), 1); nota = 'L\'ultima volta hai scaricato fino al ' + itData(daIso(mem[l.nome])) + ': parto dal giorno dopo.'; }
       else { dal = piu(ieri, -59); nota = 'Propongo gli ultimi 60 giorni.'; }
