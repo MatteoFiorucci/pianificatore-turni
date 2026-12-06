@@ -2527,7 +2527,7 @@ function sbAskImport() {
 // il preferito, sulla pagina di SmartBusiness aperta da qui, chiede fino a che giorno ci sono i dati (solo date e nome del locale)
 window.addEventListener('message', (ev) => {
   if (ev.origin !== 'https://www.smart-business.info' || !ev.data || ev.data.tipo !== 'turni-sb-info?' || !sbReady()) return;
-  try { ev.source.postMessage({ tipo: 'turni-sb-info', info: { dal: sbDal(), ultimo: sbUltimo(), locale: state.config.storeName || '' } }, ev.origin); } catch (e) { /* niente */ }
+  try { ev.source.postMessage({ tipo: 'turni-sb-info', info: { dal: sbDal(), ultimo: sbUltimo(), locale: state.config.storeName || '', app: APP_BASE } }, ev.origin); } catch (e) { /* niente */ }
 });
 window.addEventListener('message', (ev) => {
   if (ev.origin !== SB_REPORT_ORIGIN) return;

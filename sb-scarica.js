@@ -150,16 +150,26 @@
   }
   // Se la scheda è stata aperta dall'app, chiede all'app (aperta nell'altra scheda) i dati di adesso:
   // window.name può essere vecchio (scheda aperta prima di un aggiornamento dei dati o dell'app).
+  // Le versioni dell'app a cui si possono mandare i dati: quella del preferito, il sito pubblicato e la prova sul computer.
+  // Così funziona anche se il preferito è di una versione e SmartBusiness è stato aperto dall'altra.
+  const FIDATI = [new URL(APP).origin, 'https://matteofiorucci.github.io', 'http://127.0.0.1:8765', 'http://localhost:8765']
+    .filter((o, i, a) => a.indexOf(o) === i);
+  let appScelta = APP; // indirizzo dell'app che ha aperto questa scheda (se ha risposto)
   function chiediAllApp() {
     return new Promise((res) => {
       let op = null; try { op = window.opener; } catch (e) { /* niente */ }
       if (!op) return res(null);
-      const origine = new URL(APP).origin;
       const fine = (v) => { clearTimeout(t); window.removeEventListener('message', f); res(v); };
-      const f = (ev) => { if (ev.origin === origine && ev.data && ev.data.tipo === 'turni-sb-info') fine(ev.data.info || null); };
+      const f = (ev) => {
+        if (FIDATI.indexOf(ev.origin) < 0 || !ev.data || ev.data.tipo !== 'turni-sb-info') return;
+        const info = ev.data.info || {};
+        if (typeof info.app === 'string' && info.app.indexOf(ev.origin + '/') === 0) appScelta = info.app;
+        else if (ev.origin !== new URL(APP).origin) return; // versione dell'app senza indirizzo: solo se è la stessa del preferito
+        fine(info);
+      };
       const t = setTimeout(() => fine(null), 1500);
       window.addEventListener('message', f);
-      try { op.postMessage({ tipo: 'turni-sb-info?' }, origine); } catch (e) { fine(null); }
+      FIDATI.forEach((o) => { try { op.postMessage({ tipo: 'turni-sb-info?' }, o); } catch (e) { /* niente */ } });
     });
   }
   async function suSmartBusiness() {
@@ -203,7 +213,7 @@
     }
     try { const mem = JSON.parse(localStorage.getItem(MEM) || '{}'); mem[loc.nome] = iso(b); localStorage.setItem(MEM, JSON.stringify(mem)); } catch (e) { /* niente */ }
     // la pagina "di passaggio" è il primo report: lì il preferito può leggere tutti i report (stesso sito)
-    window.name = TAG + JSON.stringify({ locale: loc.nome, dal: iso(a), al: iso(b), app: APP, lista });
+    window.name = TAG + JSON.stringify({ locale: loc.nome, dal: iso(a), al: iso(b), app: appScelta, lista });
     box('<p style="margin:0">✅ Report pronti (' + lista.length + ').</p><p style="margin:8px 0 0">Si apre una pagina di SmartBusiness con il primo report: quando la vedi, <b>premi di nuovo il preferito</b> e i dati arrivano all\'app.</p>', '#2a9d4a');
     await sleep(3000);
     location.href = lista[0].url;
