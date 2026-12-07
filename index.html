@@ -2531,6 +2531,7 @@ function sbAskImport() {
   showModal(`<h3>📥 Dati da SmartBusiness</h3>
     <p>Sono arrivati <b>${d.files.length} report</b> di <b>${esc(d.locale || '—')}</b>, dal ${dt(d.dal)} al ${dt(d.al)}.</p>
     ${stesso ? '' : `<div class="notice warn">⚠️ Attenzione: questa app è aperta sul locale <b>${esc(mio)}</b>, ma i report sono di <b>${esc(d.locale)}</b>. Caricali solo se sei sicuro che sia lo stesso locale.</div>`}
+    ${d.mancanti && d.mancanti.length ? `<div class="notice info">Non sono arrivati: <b>${d.mancanti.map(esc).join(', ')}</b> (SmartBusiness non li ha dati per questo locale, o non ha risposto). Non è un problema: le previsioni si calcolano lo stesso${d.mancanti.some((x) => /VLH/i.test(x)) ? ', senza le previsioni di SmartBusiness' : ''}${d.mancanti.some((x) => !/VLH/i.test(x)) ? ' (manca solo la divisione per quel canale)' : ''}.</div>` : ''}
     <p>Li carico in <b>${esc(mio || 'questo locale')}</b> e ricalcolo le previsioni?</p>
     <div class="actions"><button class="btn" onclick="sbPending=null;closeModal()">Annulla</button><button class="btn ${stesso ? 'primary' : 'danger'}" onclick="const d=sbPending;sbPending=null;importSbBuffers(d.files)">Carica</button></div>`);
 }
@@ -2547,7 +2548,7 @@ window.addEventListener('message', (ev) => {
     .map((f) => ({ nome: f.nome.slice(0, 80), buf: f.buf }));
   if (files.length !== d.files.length) return;
   try { ev.source.postMessage({ tipo: 'turni-sb-ricevuto' }, SB_REPORT_ORIGIN); } catch (e) { /* niente */ }
-  sbPending = { files, locale: String(d.locale || '').slice(0, 80), dal: /^\d{4}-\d\d-\d\d$/.test(d.dal) ? d.dal : null, al: /^\d{4}-\d\d-\d\d$/.test(d.al) ? d.al : null };
+  sbPending = { files, mancanti: Array.isArray(d.mancanti) ? d.mancanti.filter((x) => typeof x === 'string').slice(0, 8).map((x) => x.slice(0, 40)) : [], locale: String(d.locale || '').slice(0, 80), dal: /^\d{4}-\d\d-\d\d$/.test(d.dal) ? d.dal : null, al: /^\d{4}-\d\d-\d\d$/.test(d.al) ? d.al : null };
   try { window.focus(); } catch (e) { /* niente */ }
   sbAskImport();
 });

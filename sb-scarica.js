@@ -207,15 +207,23 @@
     if (loc.chiosco) reports.push({ nome: 'Chiosco', body: fasce('[CDC].[CDC].&[4]') });
     reports.push({ nome: 'Controllo VLH', body: { reportName: '/TIS/Rpt_Projections', callId: '7345', reportParameters: [P('Data', 'Array', DV), P('listaLocali', 'Array', [loc.id])] } });
     const lista = [];
+    // ogni report si riprova fino a 3 volte; solo "Vendite (Tutti)" è indispensabile: gli altri, se mancano, si saltano
+    // (es. un locale senza il Report Controllo VLH) e l'app lo dice alla fine
+    const mancanti = [];
     for (const rep of reports) {
-      const t = await chiama(hdr, 'POST', 'report/getReportRequestToken', rep.body);
-      let tok = null; try { tok = t && JSON.parse(t).reportRequestToken; } catch (e) { /* niente */ }
-      if (!tok) return errore('SmartBusiness non ha preparato il report "' + rep.nome + '". Riprova tra poco.');
+      let tok = null;
+      for (let prova = 0; prova < 3 && !tok; prova++) {
+        if (prova) await sleep(2000);
+        const t = await chiama(hdr, 'POST', 'report/getReportRequestToken', rep.body);
+        try { tok = t && JSON.parse(t).reportRequestToken; } catch (e) { /* niente */ }
+      }
+      if (!tok && rep === reports[0]) return errore('SmartBusiness non ha preparato il report "' + rep.nome + '", che serve per forza. Riprova tra poco.');
+      if (!tok) { mancanti.push(rep.nome); continue; }
       lista.push({ nome: rep.nome, url: 'https://tisssrsapi.timeware.it/Pages/ReportViewer.aspx?R=' + encodeURIComponent(rep.body.reportName) + '&T=' + tok + '&CI=' + rep.body.callId + '&C=Client&E=MCD' });
     }
     try { const mem = JSON.parse(localStorage.getItem(MEM) || '{}'); mem[loc.nome] = iso(b); localStorage.setItem(MEM, JSON.stringify(mem)); } catch (e) { /* niente */ }
     // la pagina "di passaggio" è il primo report: lì il preferito può leggere tutti i report (stesso sito)
-    window.name = TAG + JSON.stringify({ locale: loc.nome, dal: iso(a), al: iso(b), app: appScelta, lista });
+    window.name = TAG + JSON.stringify({ locale: loc.nome, dal: iso(a), al: iso(b), app: appScelta, lista, mancanti });
     box('<p style="margin:0">✅ Report pronti (' + lista.length + ').</p><p style="margin:8px 0 0">Si apre una pagina di SmartBusiness con il primo report: quando la vedi, <b>premi di nuovo il preferito</b> e i dati arrivano all\'app.</p>', '#2a9d4a');
     await sleep(3000);
     location.href = lista[0].url;
@@ -272,18 +280,25 @@
     });
     // se non è stata l'app ad aprire SmartBusiness, apriamo subito l'app in una scheda nuova (va fatto al clic sul preferito)
     if (!opener) { try { nuova = !!window.open(appUrl, '_blank'); } catch (e) { /* niente */ } }
-    const files = [];
+    const files = [], mancanti = Array.isArray(st.mancanti) ? st.mancanti.slice() : [];
     try {
       for (let i = 0; i < st.lista.length; i++) {
         box('<p style="margin:0">Leggo i report: ' + (i + 1) + ' di ' + st.lista.length + ' (<b>' + esc(st.lista[i].nome) + '</b>)…</p>'
           + '<p style="margin:8px 0 0;font-size:13px;color:#555">Lascia aperta questa scheda. Con un periodo lungo (un anno) ci vuole un paio di minuti.</p>');
-        files.push(await leggiReport(st.lista[i], i === 0));
+        let f = null, err = null;
+        for (let prova = 0; prova < 3 && !f; prova++) {
+          if (prova) await sleep(2000);
+          try { f = await leggiReport(st.lista[i], i === 0 && prova === 0); } catch (e) { err = e; }
+        }
+        if (f) files.push(f);
+        else if (i === 0) throw err;
+        else mancanti.push(st.lista[i].nome);
       }
     } catch (e) {
-      return errore('Non sono riuscito a leggere i report (' + esc(e.message) + '). Torna su www.smart-business.info e ricomincia dal preferito.');
+      return errore('Non sono riuscito a leggere il report che serve per forza (' + esc(e.message) + '). Torna su www.smart-business.info e ricomincia dal preferito.');
     }
     window.name = '';
-    dati = { tipo: 'turni-sb', locale: st.locale, dal: st.dal, al: st.al, files };
+    dati = { tipo: 'turni-sb', locale: st.locale, dal: st.dal, al: st.al, files, mancanti };
     box('<p style="margin:0">Mando i dati all\'app…</p>');
     manda();
     for (let i = 0; i < 40 && !ricevuto; i++) await sleep(500);
