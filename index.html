@@ -1026,7 +1026,7 @@ function renderHome() {
     settimana: () => weekCard(ws0, 'Questa settimana'), prossima: () => weekCard(ws0 + 7, 'Prossima settimana'),
     richieste: () => reqCard,
   };
-  return `${welcome}${TurniCloud.loggedIn() ? setupCard() : ''}${homeWidgetsHtml(cards)}`;
+  return `${sbAvviso()}${welcome}${TurniCloud.loggedIn() ? setupCard() : ''}${homeWidgetsHtml(cards)}`;
 }
 // ================= APPUNTI (solo su questo dispositivo) =================
 function notesGet() {
@@ -2465,6 +2465,14 @@ function sbUltimo() { // ultimo giorno con i dati veri di SmartBusiness: dall'ar
   const dal = sbDal(), up = state.autoForecast && /^\d{4}-\d\d-\d\d$/.test(state.autoForecast.upTo || '') ? state.autoForecast.upTo : null;
   const a = dal ? T.toIso(T.toDay(dal) - 1) : null;
   return a && up ? (a > up ? a : up) : a || up;
+}
+function sbAvviso() { // dati SmartBusiness indietro: avviso in Home (prima era un promemoria sul Mac)
+  const u = sbUltimo();
+  if (!u || sbAggiornato()) return '';
+  const n = T.todayDay() - 1 - T.toDay(u);
+  return `<div class="notice warn" style="margin-bottom:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+    ${icon('avviso', 20)}<span style="flex:1;min-width:220px">Mancano i dati SmartBusiness di <b>${n === 1 ? '1 giorno' : `${n} giorni`}</b> (${n === 1 ? '' : 'dal '}${esc(T.itDate(T.toDay(u) + 1))}): le vendite vere e le previsioni non sono aggiornate.</span>
+    ${COMPACT ? '' : `<button class="btn primary" onclick="showSbDownload()">⬇️ Scarica da SmartBusiness</button>`}</div>`;
 }
 function sbAggiornato() { // true = nell'app ci sono già i dati fino a ieri: non serve scaricare
   const u = sbUltimo();

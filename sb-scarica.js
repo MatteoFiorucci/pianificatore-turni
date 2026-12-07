@@ -152,7 +152,8 @@
   // window.name può essere vecchio (scheda aperta prima di un aggiornamento dei dati o dell'app).
   // Le versioni dell'app a cui si possono mandare i dati: quella del preferito, il sito pubblicato e la prova sul computer.
   // Così funziona anche se il preferito è di una versione e SmartBusiness è stato aperto dall'altra.
-  const FIDATI = [new URL(APP).origin, 'https://matteofiorucci.github.io', 'http://127.0.0.1:8765', 'http://localhost:8765']
+  const SITO = 'https://matteofiorucci.github.io/pianificatore-turni/';
+  const FIDATI = [new URL(APP).origin, new URL(SITO).origin, 'http://127.0.0.1:8765', 'http://127.0.0.1:8766', 'http://localhost:8765']
     .filter((o, i, a) => a.indexOf(o) === i);
   let appScelta = APP; // indirizzo dell'app che ha aperto questa scheda (se ha risposto)
   function chiediAllApp() {
@@ -247,18 +248,25 @@
     let st = null;
     try { st = window.name.indexOf(TAG) === 0 ? JSON.parse(window.name.slice(TAG.length)) : null; } catch (e) { /* niente */ }
     if (!st) return errore('Non so quali report leggere. Torna su <b>www.smart-business.info</b> e premi lì il preferito.');
-    const appOrigin = new URL(st.app).origin, appUrl = st.app + (st.app.indexOf('?') >= 0 ? '&' : '?') + 'sb=1';
+    // senza la scheda dell'app che ha aperto SmartBusiness si apre il sito vero (mai una prova sul computer)
+    const prova = /^http:\/\/(127\.0\.0\.1|localhost)[:/]/.test(st.app);
+    const base = prova ? SITO : st.app;
+    const appUrl = base + (base.indexOf('?') >= 0 ? '&' : '?') + 'sb=1';
     const opener = window.opener && !window.opener.closed ? window.opener : null;
-    let dest = opener, dati = null, ricevuto = false, nuova = false;
-    const manda = () => { if (dest && dati) try { dest.postMessage(dati, appOrigin); } catch (e) { /* niente */ } };
+    // destOrigin = null: non sappiamo quale delle nostre app ha aperto la scheda; Chrome consegna solo a quella giusta
+    let dest = opener, destOrigin = null, dati = null, ricevuto = false, nuova = false;
+    const manda = () => {
+      if (!dest || !dati) return;
+      (destOrigin ? [destOrigin] : FIDATI).forEach((o) => { try { dest.postMessage(dati, o); } catch (e) { /* niente */ } });
+    };
     const finito = () => {
       const b = box('<p style="margin:0">✅ Report arrivati nell\'app. Puoi chiudere questa scheda.</p><p style="margin:12px 0 0"><button id="tsb-chiudi" style="' + BTN + '">Chiudi la scheda</button></p>', '#2a9d4a');
       b.querySelector('#tsb-chiudi').addEventListener('click', () => window.close());
       if (opener) setTimeout(() => { try { opener.focus(); } catch (e) { /* niente */ } window.close(); }, 1500);
     };
     window.addEventListener('message', (ev) => {
-      if (ev.origin !== appOrigin || !ev.data) return;
-      if (ev.data.tipo === 'turni-sb-pronto' && ev.source) { dest = ev.source; manda(); }
+      if (FIDATI.indexOf(ev.origin) < 0 || !ev.data) return;
+      if (ev.data.tipo === 'turni-sb-pronto' && ev.source) { dest = ev.source; destOrigin = ev.origin; manda(); }
       if (ev.data.tipo === 'turni-sb-ricevuto' && !ricevuto) { ricevuto = true; finito(); }
     });
     // se non è stata l'app ad aprire SmartBusiness, apriamo subito l'app in una scheda nuova (va fatto al clic sul preferito)
