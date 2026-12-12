@@ -46,6 +46,26 @@
     return { ctx, hosp, crewRows, doppi, riposi, assenze, all, mg };
   }
 
+  /**
+   * Scritta in alto a sinistra: nei giorni normali niente; la domenica "CONTEGGIO SETTIMANALE", il lunedì "CONTROLLO
+   * SETTIMANALE", l'ultimo giorno del mese "CONTEGGIO MENSILE", il primo "CONTROLLO MENSILE", nei giorni di delivery
+   * "DELIVERY" (senza orario) e la Carpigiani: "CARPIGIANI SMONTAGGIO" il primo giorno, "CARPIGIANI RIMONTAGGIO" il secondo.
+   */
+  function noteGiorno(day) {
+    const c = state.config || {}, dw = T.dow(day), dm = new Date(day * 864e5).getUTCDate(), out = [];
+    if (dw === 7) out.push('CONTEGGIO SETTIMANALE');
+    if (dw === 1) out.push('CONTROLLO SETTIMANALE');
+    if (new Date((day + 1) * 864e5).getUTCDate() === 1) out.push('CONTEGGIO MENSILE');
+    if (dm === 1) out.push('CONTROLLO MENSILE');
+    if ((c.mgrDelivery || [2, 5]).includes(dw)) out.push('DELIVERY'); // senza orario (scelta dell'utente)
+    const M = window.TurniManager;
+    if (M && M.carpiWeek(state, T.mondayOf(day))) {
+      const cd = M.carpiDays(state);
+      if (dw === cd.sm) out.push('CARPIGIANI SMONTAGGIO'); else if (dw === cd.rm) out.push('CARPIGIANI RIMONTAGGIO');
+    }
+    return out.join(' · ');
+  }
+
   /** Ore lavorate nell'ora h (5..28) da una lista di turni. */
   const oreIn = (list, h) => list.reduce((t, s) => t + Math.max(0, Math.min(s.end, (h + 1) * 60) - Math.max(s.start, h * 60)), 0) / 60;
 
@@ -116,7 +136,10 @@
 
     // intestazione
     const p = new Date(day * 864e5);
-    t(0, 4, 'CONTEGGIO SETTIMANALE', { fs: 1.8, b: 1, i: 1 }); l(0, 5, 40, 5, '#000', 0.15);
+    const notaAlto = noteGiorno(day);
+    // la riga sotto la scritta c'è sempre (anche nei giorni senza scritta), lunga almeno come sul foglio di carta
+    if (notaAlto) t(0, 4, notaAlto, { fs: 1.8, b: 1, i: 1 });
+    l(0, 5, Math.max(40, Math.min(70, notaAlto.length * 1.15 + 1)), 5, '#000', 0.15);
     const cfg = state.config || {}, marchio = (cfg.marchio || '').trim(), locale = (cfg.storeName || '').trim().toUpperCase();
     if (marchio) { t(98, 6, marchio, { fs: 4.2, b: 1, a: 'end' }); t(102, 6, locale, { fs: 4 }); } else t(100, 6, locale, { fs: 4, a: 'middle' });
     t(152, 6, T.DOW_LONG[T.dow(day)], { fs: 3 }); t(172, 6, p.getUTCDate(), { fs: 3.4, b: 1, a: 'middle' }); t(178, 6, MESI[p.getUTCMonth()], { fs: 3 });

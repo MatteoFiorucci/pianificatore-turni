@@ -767,6 +767,7 @@ function syncFormazioni() {
 }
 function render() {
   if (ui.stale) return;
+  try { if (!dragging()) dragReset(); } catch (e) { /* all'avvio le variabili dei trascinamenti non ci sono ancora */ }
   if (ui.locked) return renderGate();
   syncFormazioni();
   applyStoreUi();
@@ -3210,6 +3211,9 @@ const DMAX_OPTS = () => { const std = state.config.doubleMax ?? 180, out = [[0, 
 function setDoubleMax(id, v) { const e = empById(id); if (v) e.doubleMax = v; else delete e.doubleMax; save(); render(); }
 
 // ================= FERIE =================
+// Tipi scelti qui. 104 e Congedo si segnano giorno per giorno dalla finestra del turno (dayAbsBox);
+// "Locale chiuso" lo mette l'app da sola con gli eventi di chiusura.
+const FERIE_TIPI = ['FERIE', 'MALATTIA', 'INFORTUNIO', 'ASSENTE'];
 function renderFerie() {
   const list = [...state.absences].sort((a, b) => b.from - a.from);
   const today = T.toIso(T.todayDay());
@@ -3218,7 +3222,7 @@ function renderFerie() {
   <div class="card section">
     <div class="form"><div class="row">
       <label class="f">Dipendente<select id="a-emp"><option value="">— scegli —</option>${sortByName(state.employees).map((e) => `<option value="${e.id}">${esc(T.fullName(e))}</option>`).join('')}${(state.managers || []).length ? `<optgroup label="Manager">${sortByName(state.managers).map((m) => `<option value="${m.id}">${esc(T.fullName(m))}</option>`).join('')}</optgroup>` : ''}</select></label>
-      <label class="f">Tipo<select id="a-type" onchange="absAutoEnd()">${Object.entries(T.ABSENCE_TYPES).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join('')}</select></label>
+      <label class="f">Tipo<select id="a-type" onchange="absAutoEnd()">${FERIE_TIPI.map((k) => `<option value="${k}">${T.ABSENCE_TYPES[k].label}</option>`).join('')}</select></label>
       <label class="f">Dal<input type="date" id="a-from" value="${today}" onchange="absAutoEnd()"></label>
       <label class="f">Al<input type="date" id="a-to" value="${T.toIso(T.todayDay() + (7 - T.dow(T.todayDay())))}"></label>
       <label class="f">Note<input type="text" id="a-note" placeholder="facoltative"></label>
@@ -4058,13 +4062,31 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('online', () => { if (TurniCloud.loggedIn()) cloudPull(); });
 setInterval(() => {
   const a = document.activeElement;
-  if (document.visibilityState === 'visible' && !modalOpen() && !(a && /INPUT|SELECT|TEXTAREA/.test(a.tagName))) cloudPull().then(() => checkInbox(true));
+  if (document.visibilityState === 'visible' && !modalOpen() && !dragging() && !(a && /INPUT|SELECT|TEXTAREA/.test(a.tagName))) cloudPull().then(() => checkInbox(true));
 }, 60000);
+
+// ================= TRASCINAMENTI: PULIZIA =================
+// Durante un trascinamento sullo schermo ci sono l'etichetta con il nome (.dragtip) e, in verticale, la striscia delle aree
+// (.dropbar), attaccate al body. Se la pagina si ridisegna a metà (aggiornamento online, secondo dito, finestra che perde
+// il tocco) il "lascia" non arriva più al turno e restavano sullo schermo con i nomi sopra al resto: qui si tolgono sempre.
+const dragging = () => !!(drag || mdrag || vdrag);
+function dragReset() {
+  drag = mdrag = vdrag = null;
+  document.querySelectorAll('.dragtip, .dropbar').forEach((x) => x.remove());
+  document.querySelectorAll('.dragging').forEach((x) => x.classList.remove('dragging'));
+  document.querySelectorAll('.droptarget, .swaptarget, .dropbar span.on').forEach((x) => x.classList.remove('droptarget', 'swaptarget', 'on'));
+}
+// rete di sicurezza: il dito o il mouse si alza ovunque, anche se il turno trascinato non c'è più (pagina ridisegnata)
+['pointerup', 'pointercancel'].forEach((t) => window.addEventListener(t, (ev) => {
+  if (drag) dragEnd(ev); if (mdrag) mDragEnd(ev); if (vdrag) vlhDragEnd(ev);
+  else if (!drag && !mdrag && document.querySelector('.dragtip, .dropbar')) dragReset();
+}));
 
 // ================= VLH: SPOSTARE I NOMI TRASCINANDO (tablet, dito o mouse) =================
 let vdrag = null;
 function vlhDragStart(ev) {
   const el = ev.currentTarget;
+  if (dragging()) dragReset(); // un trascinamento alla volta (es. secondo dito)
   ev.preventDefault(); el.setPointerCapture(ev.pointerId);
   vdrag = { el, h: +el.dataset.h, code: el.dataset.code, id: +el.dataset.id, x0: ev.clientX, y0: ev.clientY, moved: false, target: null, tip: document.createElement('div') };
   vdrag.tip.className = 'dragtip'; vdrag.tip.textContent = el.textContent; document.body.appendChild(vdrag.tip);
@@ -4091,6 +4113,7 @@ function vlhDragEnd() {
   const d = vdrag; vdrag = null;
   d.tip.remove(); d.el.classList.remove('dragging');
   document.querySelectorAll('.vslot.droptarget, .vfree.droptarget').forEach((x) => x.classList.remove('droptarget'));
+  if (!d.el.isConnected) { dragReset(); return render(); } // pagina ridisegnata a metà: non si cambia niente
   if (!d.moved || !d.target) return;
   const to = d.target.dataset.code || '', occ = d.target.querySelector('.who'), ch = {};
   if (!to) ch[d.code] = 0; // nella riga «Liberi»: la casella resta vuota
@@ -4108,6 +4131,7 @@ const SNAP = 15;
 function dragStart(ev) {
   const bar = ev.currentTarget, sid = +bar.dataset.sid, s = state.shifts.find((x) => x.id === sid);
   if (!s) return;
+  if (dragging()) dragReset(); // un trascinamento alla volta (es. secondo dito)
   ev.preventDefault(); bar.setPointerCapture(ev.pointerId);
   const track = bar.parentElement, row = track.parentElement;
   const mode = ev.target.classList.contains('hl') ? 'left' : ev.target.classList.contains('hr') ? 'right' : 'move';
@@ -4168,6 +4192,7 @@ function dragEnd() {
   const d = drag; drag = null;
   d.tip.remove(); d.bar.classList.remove('dragging'); if (d.bar2) d.bar2.remove();
   document.querySelectorAll('.lsec.droptarget, .lrow.swaptarget').forEach((x) => x.classList.remove('droptarget', 'swaptarget'));
+  if (!d.bar.isConnected) { dragReset(); return render(); } // pagina ridisegnata a metà: non si cambia niente
   const s = d.s;
   if (!d.moved) return openDay(s.employeeId, s.day); // tocco senza trascinare: apre il turno
   if (d.swap) { // scambio del turno tra due persone (ognuno prende orario e area dell'altro)
@@ -4188,6 +4213,7 @@ let mdrag = null;
 function mDragStart(ev) {
   const bar = ev.currentTarget, x = (state.mgrShifts || []).find((y) => y.id === +bar.dataset.msid);
   if (!x) return;
+  if (dragging()) dragReset(); // un trascinamento alla volta (es. secondo dito)
   ev.preventDefault(); bar.setPointerCapture(ev.pointerId);
   const track = bar.parentElement, row = track.parentElement;
   const mode = ev.target.classList.contains('hl') ? 'left' : ev.target.classList.contains('hr') ? 'right' : 'move';
@@ -4233,6 +4259,7 @@ function mDragEnd() {
   const d = mdrag; mdrag = null;
   d.tip.remove(); d.bar.classList.remove('dragging');
   document.querySelectorAll('.lrow.swaptarget').forEach((r) => r.classList.remove('swaptarget'));
+  if (!d.bar.isConnected) { dragReset(); return render(); } // pagina ridisegnata a metà: non si cambia niente
   const x = d.x;
   if (!d.moved) return openMgrDay(x.managerId, x.day);
   if (d.swap) {
