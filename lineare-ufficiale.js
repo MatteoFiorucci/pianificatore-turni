@@ -49,7 +49,8 @@
   /**
    * Scritta in alto a sinistra: nei giorni normali niente; la domenica "CONTEGGIO SETTIMANALE", il lunedì "CONTROLLO
    * SETTIMANALE", l'ultimo giorno del mese "CONTEGGIO MENSILE", il primo "CONTROLLO MENSILE", nei giorni di delivery
-   * "DELIVERY" (senza orario) e la Carpigiani: "CARPIGIANI SMONTAGGIO" il primo giorno, "CARPIGIANI RIMONTAGGIO" il secondo.
+   * "DELIVERY" (senza orario), nei giorni dell'ordine "ORDINE" (i "Giorni ordine" dei manager, Squadra manager) e nei due
+   * giorni della Carpigiani (smontaggio e rimontaggio) solo "CARPIGIANI".
    */
   function noteGiorno(day) {
     const c = state.config || {}, dw = T.dow(day), dm = new Date(day * 864e5).getUTCDate(), out = [];
@@ -58,10 +59,11 @@
     if (new Date((day + 1) * 864e5).getUTCDate() === 1) out.push('CONTEGGIO MENSILE');
     if (dm === 1) out.push('CONTROLLO MENSILE');
     if ((c.mgrDelivery || [2, 5]).includes(dw)) out.push('DELIVERY'); // senza orario (scelta dell'utente)
+    if ((state.managers || []).some((m) => (m.orderDays || []).includes(dw))) out.push('ORDINE');
     const M = window.TurniManager;
     if (M && M.carpiWeek(state, T.mondayOf(day))) {
       const cd = M.carpiDays(state);
-      if (dw === cd.sm) out.push('CARPIGIANI SMONTAGGIO'); else if (dw === cd.rm) out.push('CARPIGIANI RIMONTAGGIO');
+      if (dw === cd.sm || dw === cd.rm) out.push('CARPIGIANI');
     }
     return out.join(' · ');
   }
