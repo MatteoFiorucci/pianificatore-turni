@@ -385,10 +385,13 @@
   .layout > .gridwrap > table.grid thead th.name { width: 170px; }
   .layout > .gridwrap > table.grid thead th:last-child { width: 86px; }
   .layout > .gridwrap > table.grid td.cell, .layout > .gridwrap > table.grid td.tot { min-width: 0; overflow-wrap: anywhere; }
-  .layout > .gridwrap > table.grid .name { min-width: 0; max-width: none; white-space: normal; overflow-wrap: anywhere; }
+  /* i nomi vanno a capo solo tra una parola e l'altra (mai a metà parola: diventerebbero "verticali") */
+  .layout > .gridwrap > table.grid .name { min-width: 0; max-width: none; white-space: normal; overflow-wrap: normal; word-break: normal; }
   .layout > .gridwrap > table.grid thead th { overflow: hidden; }
   .layout > .gridwrap > table.grid thead .evtag { max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
-  @media (max-width: 760px) { .layout > .gridwrap > table.grid { table-layout: auto; } .layout > .gridwrap > table.grid td.cell { min-width: 76px; } }
+  @media (max-width: 760px) { .layout > .gridwrap > table.grid { table-layout: auto; } .layout > .gridwrap > table.grid td.cell { min-width: 76px; }
+    /* finestra stretta (es. metà schermo): la colonna dei nomi resta leggibile, la tabella scorre di lato */
+    .layout > .gridwrap > table.grid .name { min-width: 124px; } }
   .help-modal ul { margin: 0; padding-left: 20px; } .help-modal li { margin: 5px 0; line-height: 1.45; } .help-modal .legend { margin-top: 12px; }
   body.side header { position: fixed; top: 0; left: 0; bottom: 0; width: 220px; height: auto; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 10px; padding: 18px 12px; overflow-y: auto; }
   body.side header .brand { font-size: 17px; padding: 0 10px 6px; white-space: normal; line-height: 1.3; display: block; }
