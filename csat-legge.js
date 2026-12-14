@@ -39,7 +39,10 @@
     { type: 'and', children: [f('DM_4ua2yhh', 'notIn', ['False']), f('DM_tl35xfx', 'notIn', ['False']), f('DM_buz3fsl', 'notIn', ['False']), f('DM_wygi2yf', 'notIn', ['False']),
       f('DM_z96bxzj', 'in', ['True']), f('DM_s6uym5d', 'present', true), f('DM_ojye0c3', 'notEquals', 'Survey Preview')] },
     { type: 'and', children: [f('_sourceMapId', 'equals', '1C0561D3D140AAB1FDA969F39BAD3B0C')] }], datasetId: DS };
-  const PERIODI = { ieri: { unit: 'day', offset: { unit: 'day', count: 1 } }, mese: { unit: 'month' }, anno: { unit: 'year' } };
+  // tutto fino a ieri (le recensioni di oggi non contano): il mese e l'anno del giorno di ieri, fino a ieri compreso
+  // (il primo del mese "mese" è tutto il mese appena finito). Provato sul sito il 14/12/2026.
+  const FINO_A_IERI = { endOffsetAtDay: true, offset: { unit: 'day', count: 1 } };
+  const PERIODI = { ieri: { unit: 'day', ...FINO_A_IERI }, mese: { unit: 'month', ...FINO_A_IERI }, anno: { unit: 'year', ...FINO_A_IERI } };
   const OSAT = { id: 'osat', label: 'Count', function: 'topBottomBox', field: 'DM_0ovbtdz', boxRange: [5, 5] };
   const AGG = { component: 'fieldsets-aggregate', isComplete: true, combineGroupedLeafMembers: true, comparisons: [], limit: 350, includeValueMemberCount: true, localizeDataLabels: true, defaultLanguageKeys: true };
   const CONF = {
@@ -106,7 +109,7 @@
       errore('Questo pulsante funziona solo sul sito delle recensioni (feedback.mcdonalds.com). Aprilo dall\'app con <b>Leggi le recensioni</b> e premi di nuovo il preferito.');
       return;
     }
-    box('<p style="margin:0">⏳ Leggo le recensioni di ieri, del mese e dell\'anno…</p>');
+    box('<p style="margin:0">⏳ Leggo le recensioni fino a ieri (giorno, mese e anno)…</p>');
     let dati;
     try {
       const [ieri, mese, anno, gMese, gAnno] = await Promise.all([periodo('ieri'), periodo('mese'), periodo('anno'), google('mese'), google('anno')]);
