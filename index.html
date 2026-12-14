@@ -1034,7 +1034,7 @@ function renderHome() {
     settimana: () => weekCard(ws0, 'Questa settimana'), prossima: () => weekCard(ws0 + 7, 'Prossima settimana'),
     richieste: () => reqCard,
   };
-  return `${sbAvviso()}${welcome}${TurniCloud.loggedIn() ? setupCard() : ''}${homeWidgetsHtml(cards)}`;
+  return `${sbAvviso()}${csatAvviso()}${welcome}${TurniCloud.loggedIn() ? setupCard() : ''}${homeWidgetsHtml(cards)}`;
 }
 // ================= APPUNTI (solo su questo dispositivo) =================
 function notesGet() {
@@ -2694,6 +2694,15 @@ async function csatCopia(btn) {
     catch (e2) { const a = document.createElement('textarea'); a.value = m.testo; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); }
   }
   if (btn) btn.textContent = '✅ Copiata: incollala nella mail';
+}
+/** Avviso in Home: mancano le recensioni di ieri (solo se il riquadro delle recensioni è in Home, e non sul telefono). */
+function csatAvviso() {
+  if (COMPACT || !TurniCloud.loggedIn() || !homeLayout().shown.includes('csat')) return '';
+  const x = csatUltima(), ieri = T.toIso(T.todayDay() - 1);
+  if (x && x.giorno >= ieri) return '';
+  return `<div class="notice warn" style="margin-bottom:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+    ${icon('avviso', 20)}<span style="flex:1;min-width:220px">Mancano le recensioni dei clienti di <b>ieri</b> (${esc(T.itDate(T.todayDay() - 1))}): servono per la mail CSAT.</span>
+    <button class="btn primary" onclick="showCsatDownload()">⭐ Leggi le recensioni</button></div>`;
 }
 function csatCard() {
   const x = csatUltima(), ieri = T.toIso(T.todayDay() - 1);
