@@ -56,7 +56,7 @@
   async function chiedi(tipo, periodo) {
     const corpo = { component: 'multi', configurations: CONF[tipo], isComplete: true, tableShapeOptions: { noDifferenceColumnForComparisonMetrics: true },
       filters: [BASE, { field: 'DM_f5swlu2', type: 'relative-date-range', endOffsetAtDay: false, relativeToParent: false, ...PERIODI[periodo], datasetId: DS }],
-      includeRecordCount: true, timezone: 'GMT', dataSource: FONTE };
+      includeRecordCount: true, timezone: 'Europe/Rome', dataSource: FONTE }; // giorni all'ora italiana (la dashboard usa GMT: tra mezzanotte e l'una "ieri" sarebbe l'altro ieri)
     for (let t = 0; t < 3; t++) {
       try {
         const r = await fetch('/data-shape-service/v1/evaluate-data-configuration', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo), credentials: 'include' });
