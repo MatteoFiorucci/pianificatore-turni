@@ -2595,18 +2595,26 @@ if (/[?&]sb=1(&|$)/.test(location.search)) {
 // state.csat = { letture: { 'AAAA-MM-GG' (il giorno "ieri" della lettura): { letto, mano?, ieri, mese, anno, google: { mese, anno } } } }
 // ieri/mese/anno = { tot: { n, p }, canali: { id: { n, p, nome } } }: n = questionari, p = quota di voti 5 su 5 (0–1, null = nessun dato)
 const CSAT_SITO = 'https://feedback.mcdonalds.com';
-const CSAT_CANALI = { 'Front Counter': 'Banco', McCafe: 'McCafé', Kiosk: 'Kiosk', 'Table Service': 'Servizio al tavolo', 'Drive Thru': 'Drive' };
-const CSAT_ORDINE = ['Front Counter', 'McCafe', 'Kiosk', 'Table Service', 'Drive Thru'];
+// Kiosk = "Servizio al tavolo" del sito (chi ordina al kiosk e riceve al tavolo) più il canale "Chiosco di autoordinazione", se ha dati
+const CSAT_CANALI = { 'Front Counter': 'Banco', McCafe: 'McCafé', Kiosk: 'Kiosk', 'Table Service': 'Kiosk', 'Drive Thru': 'Drive' };
+const CSAT_ORDINE = ['Banco', 'McCafé', 'Kiosk', 'Drive'];
 const csatNome = (id, c) => CSAT_CANALI[id] || (/chiosco|kiosk/i.test(`${id} ${(c && c.nome) || ''}`) ? 'Kiosk' : (c && c.nome) || id);
+const csatMailPct = (x) => (!x || x.p == null || !x.n ? '0' : (Math.round(x.p * 10000) / 100).toLocaleString('it-IT', { maximumFractionDigits: 2 }));
 const csatPct = (x) => (!x || x.p == null || !x.n ? '—' : `${Math.round(x.p * 100)}%`);
 const isoLocale = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 function csatUltima() {
   const l = (state.csat && state.csat.letture) || {}, k = Object.keys(l).sort().pop();
   return k ? { giorno: k, ...l[k] } : null;
 }
-function csatCanali(x) { // i canali che hanno dati in almeno un periodo, nell'ordine di sempre
-  const ids = new Set(); ['ieri', 'mese', 'anno'].forEach((p) => Object.keys((x[p] && x[p].canali) || {}).forEach((k) => ids.add(k)));
-  return [...ids].sort((a, b) => (CSAT_ORDINE.indexOf(a) + 1 || 99) - (CSAT_ORDINE.indexOf(b) + 1 || 99));
+/** Righe per canale (Banco, McCafé, Kiosk, Drive…): i canali del sito con lo stesso nome si sommano (la % pesata sui questionari). */
+function csatRighe(x) {
+  const g = {};
+  ['ieri', 'mese', 'anno'].forEach((p) => Object.entries((x[p] && x[p].canali) || {}).forEach(([k, c]) => {
+    const nome = csatNome(k, c), r = (g[nome] = g[nome] || { ieri: { n: 0, ok: 0, conP: 0 }, mese: { n: 0, ok: 0, conP: 0 }, anno: { n: 0, ok: 0, conP: 0 } })[p];
+    r.n += c.n || 0; if (c.p != null && c.n) { r.ok += c.p * c.n; r.conP += c.n; }
+  }));
+  return Object.entries(g).sort((a, b) => (CSAT_ORDINE.indexOf(a[0]) + 1 || 99) - (CSAT_ORDINE.indexOf(b[0]) + 1 || 99))
+    .map(([nome, v]) => ({ nome, ...Object.fromEntries(['ieri', 'mese', 'anno'].map((p) => [p, { n: v[p].n, p: v[p].conP ? v[p].ok / v[p].conP : null }])) }));
 }
 function csatPulisci(d) {
   const num = (x, max) => (typeof x === 'number' && isFinite(x) && x >= 0 && x <= max ? x : null);
@@ -2636,20 +2644,27 @@ function csatSalva(x) {
   save(); render();
   document.getElementById('toast').innerHTML = `<div class="bar"><span>⭐ Recensioni aggiornate: ieri ${x.ieri.tot.n} ${x.ieri.tot.n === 1 ? 'questionario' : 'questionari'}, soddisfazione del mese ${csatPct(x.mese.tot)}.</span><button class="go" onclick="copyCsatMail(this)">📋 Copia testo mail</button><button onclick="hideToast()" aria-label="chiudi">✕</button></div>`;
 }
-function csatTesto(x) {
-  const g = T.toDay(x.giorno), riga = (nome, f) => `• ${nome}: ieri ${f('ieri')} · mese ${f('mese')} · anno ${f('anno')}`;
-  const canali = csatCanali(x), ci = Object.entries(x.ieri.canali).filter(([, c]) => c.n);
-  return [`CSAT di ieri, ${T.longDate(g).toLowerCase()}: ${x.ieri.tot.n} ${x.ieri.tot.n === 1 ? 'recensione' : 'recensioni'}${ci.length ? ` (${ci.map(([k, c]) => `${csatNome(k, c)} ${c.n}`).join(', ')})` : ''}`,
-    '', 'Soddisfazione (clienti molto soddisfatti):',
-    riga('Generale', (p) => csatPct(x[p].tot)),
-    ...canali.map((k) => riga(csatNome(k, x.anno.canali[k] || x.mese.canali[k] || x.ieri.canali[k]), (p) => csatPct(x[p].canali[k]))),
-  ].join('\n');
+/** La tabella della mail del mattino (come quella dei manager): OSAT GEN, BANCO, MCCAFE', KIOSK × N.FEEDBACK, % GIORNO, % MESE, % ANNO. */
+function csatMail(x) {
+  const per = Object.fromEntries(csatRighe(x).map((r) => [r.nome, r]));
+  const righe = [['OSAT GEN', { ieri: x.ieri.tot, mese: x.mese.tot, anno: x.anno.tot }], ['BANCO', per.Banco], ['MCCAFE\'', per['McCafé']], ['KIOSK', per.Kiosk]]
+    .map(([nome, r]) => [nome, String((r && r.ieri && r.ieri.n) || 0), csatMailPct(r && r.ieri), csatMailPct(r && r.mese), csatMailPct(r && r.anno)]);
+  const testa = ['', 'N.FEEDBACK', '% GIORNO', '% MESE', '% ANNO'];
+  const titolo = `Dati mattina ${state.config.storeName || ''} ${T.itDate(T.toDay(x.giorno))}`.replace(/\s+/g, ' ');
+  const td = (v, i, th) => `<${th ? 'th' : 'td'} style="border:1px solid #999;padding:3px 10px;text-align:${i ? 'center' : 'left'}">${th || !i ? `<b>${esc(v)}</b>` : esc(v)}</${th ? 'th' : 'td'}>`;
+  const html = `<p><b>${esc(titolo)}</b></p><table style="border-collapse:collapse;font-family:Arial,sans-serif;font-size:13px"><tr>${testa.map((v, i) => td(v, i, true)).join('')}</tr>${righe.map((r) => `<tr>${r.map((v, i) => td(v, i)).join('')}</tr>`).join('')}</table>`;
+  const testo = [titolo, '', testa.join('\t'), ...righe.map((r) => r.join('\t'))].join('\n');
+  return { titolo, righe, html, testo };
 }
+const csatTesto = (x) => csatMail(x).testo;
 async function copyCsatMail(btn) {
   const x = csatUltima(); if (!x) return;
-  const t = csatTesto(x);
-  try { await navigator.clipboard.writeText(t); }
-  catch (e) { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); }
+  const m = csatMail(x);
+  try { await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([m.html], { type: 'text/html' }), 'text/plain': new Blob([m.testo], { type: 'text/plain' }) })]); }
+  catch (e) {
+    try { await navigator.clipboard.writeText(m.testo); }
+    catch (e2) { const a = document.createElement('textarea'); a.value = m.testo; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); }
+  }
   if (btn) btn.textContent = '✅ Copiato: incollalo nella mail';
 }
 function csatCard() {
@@ -2658,7 +2673,7 @@ function csatCard() {
   const head = `<div class="hk" style="display:flex;align-items:center;gap:6px">Recensioni dei clienti ${ib('csat')}</div>`;
   if (!x) return `<div class="card hcard">${head}${noData('Nessun dato ancora: premi Leggi le recensioni (serve il computer, una volta al giorno).')}<div class="hact">${leggi}<button class="btn" onclick="csatManuale()">✏️ Scrivi a mano</button></div></div>`;
   const cella = (v) => `<td style="text-align:right;white-space:nowrap"><b>${csatPct(v)}</b> <span class="muted small">${v && v.n ? `(${v.n})` : ''}</span></td>`;
-  const righe = [['Generale', (p) => x[p].tot, true], ...csatCanali(x).map((k) => [csatNome(k, x.anno.canali[k] || x.mese.canali[k] || x.ieri.canali[k]), (p) => x[p].canali[k], false])];
+  const righe = [['Generale', (p) => x[p].tot, true], ...csatRighe(x).map((r) => [r.nome, (p) => r[p], false])];
   const vecchio = x.giorno !== ieri;
   return `<div class="card hcard">${head}<div class="hw">Ieri ${x.ieri.tot.n} ${x.ieri.tot.n === 1 ? 'recensione' : 'recensioni'} · ${csatPct(x.ieri.tot)}</div>
     ${vecchio ? `<div class="hs warn">${icon('avviso', 16)} Sono i dati del ${esc(T.itDate(T.toDay(x.giorno)))}: quelli di ieri non sono ancora stati letti</div>` : ''}
@@ -2716,9 +2731,10 @@ function showCsatDownload() {
 }
 function csatManuale() {
   const x = csatUltima(), stesso = x && x.giorno === T.toIso(T.todayDay() - 1) ? x : null;
-  const righe = [['tot', 'Generale'], ...['Front Counter', 'McCafe', 'Kiosk', 'Table Service'].map((k) => [k, CSAT_CANALI[k]])];
-  const val = (k, p, c) => { const v = stesso && (k === 'tot' ? stesso[p].tot : stesso[p].canali[k]); if (!v) return ''; return c === 'n' ? (v.n || '') : v.p == null || !v.n ? '' : Math.round(v.p * 100); };
-  const inp = (k, p, c) => `<input type="number" min="0" ${c === 'p' ? 'max="100"' : ''} step="1" data-k="${esc(k)}" data-p="${p}" data-c="${c}" value="${val(k, p, c)}" style="width:64px">`;
+  const righe = [['tot', 'Generale'], ...['Front Counter', 'McCafe', 'Kiosk'].map((k) => [k, CSAT_CANALI[k]])];
+  const gruppi = stesso ? Object.fromEntries(csatRighe(stesso).map((r) => [r.nome, r])) : {};
+  const val = (k, p, c) => { const v = stesso && (k === 'tot' ? stesso[p].tot : (gruppi[CSAT_CANALI[k]] || {})[p]); if (!v) return ''; return c === 'n' ? (v.n || '') : v.p == null || !v.n ? '' : Math.round(v.p * 10000) / 100; };
+  const inp = (k, p, c) => `<input type="number" min="0" ${c === 'p' ? 'max="100" step="0.01"' : 'step="1"'} data-k="${esc(k)}" data-p="${p}" data-c="${c}" value="${val(k, p, c)}" style="width:64px">`;
   showModal(`<h3>✏️ Recensioni scritte a mano</h3>
     <p class="small muted">Copia i numeri dalla dashboard del sito delle recensioni. % = clienti molto soddisfatti; N = quanti questionari. Lascia vuoto quello che non c'è.</p>
     <table class="list small"><thead><tr><th></th><th>Ieri N</th><th>Ieri %</th><th>Mese N</th><th>Mese %</th><th>Anno N</th><th>Anno %</th></tr></thead>
