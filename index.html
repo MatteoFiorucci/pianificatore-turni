@@ -479,6 +479,7 @@
   .pchip:hover, .pchip:focus { border-color: var(--line-strong); }
   .pchip.mg { background: var(--green-soft); border-color: transparent; }
   .morelist .hrow { padding: 8px 0; }
+  table.csat th, table.csat td { padding: 4px 6px; } table.csat td:first-child { white-space: nowrap; }
   .rbars { display: flex; flex-direction: column; gap: 9px; margin-top: 4px; }
   .rbar { display: grid; grid-template-columns: 74px 1fr 42px 74px; align-items: center; gap: 8px; font-size: 13.5px; cursor: default; outline: none; }
   .rbar .rt { height: 12px; background: var(--surface-2); border-radius: 0 4px 4px 0; overflow: hidden; }
@@ -700,6 +701,8 @@ const INFO = {
   'cfg-pre': [`Chi fa la cena entra dalle`, `Ora più presto in cui entra chi lavora per la cena. Così i turni di cena non partono nel mezzo del pomeriggio.`],
   'store': [`Store`, `Qui si adatta l'app a questo locale: orari, postazioni e regole. Ogni locale ha le sue impostazioni (salvate e cifrate con i suoi dati): un locale nuovo le imposta qui, senza cambiare il programma.<br><br>Le <b>squadre di apertura e chiusura</b> (quante persone per postazione) si impostano in Regole → Fasce di copertura; <b>chi può aprire o chiudere</b> in Persone → Aperture e chiusure; durate e stacchi dei crew in Regole.`],
   'aperture-note': [`Chi apre e chi chiude`, `Per le <b>chiusure</b>: finché per una postazione non segni nessuno, possono chiudere tutti quelli formati in quella postazione (Formazione). Appena ne segni almeno uno, chiudono solo quelli segnati. La <b>Sala</b> la possono chiudere sia crew sia hospitality.<br><br>Chi è 🎓 in formazione non apre e non chiude mai da solo. In <b>apertura</b> c'è solo la squadra di apertura impostata in Regole → Fasce di copertura.`],
+  'csat-preferito': ['Il pulsante va nei preferiti', `Questo pulsante non funziona qui nell'app: va <b>trascinato</b> (tieni premuto e sposta) nella barra dei preferiti di Chrome. Poi lo premi quando sei dentro il sito delle recensioni.<br><br>Se la barra dei preferiti non si vede: <b>⌘ Maiusc B</b> su Mac, <b>Ctrl Maiusc B</b> su Windows.`],
+  'csat': ['Recensioni dei clienti (CSAT)', `<b>Cosa mostra</b>: i questionari dei clienti del sito delle recensioni (feedback.mcdonalds.com), come nella dashboard "Panoramica del ristorante": per <b>ieri</b>, <b>questo mese</b> e <b>quest'anno</b>, la percentuale di clienti <b>molto soddisfatti</b> (voto 5 su 5, "Top-Box") e tra parentesi quanti questionari. Prima la soddisfazione generale, poi divisa per canale.<br><br><b>Come si aggiorna</b>: la mattina premi <b>Leggi le recensioni</b>, poi il preferito <b>📅 Turni: Recensioni</b> sul sito. Nell'app arrivano solo i numeri, niente commenti.<br><br><b>Copia testo mail</b> prepara il messaggio con i numeri da incollare nella mail del mattino.`],
   'sb-preferito': ['Il pulsante va nei preferiti', `Questo pulsante non funziona qui nell'app: va <b>trascinato</b> (tieni premuto e sposta) nella barra dei preferiti di Chrome. Poi lo premi quando sei dentro SmartBusiness.<br><br>Se la barra dei preferiti non si vede: <b>⌘ Maiusc B</b> su Mac, <b>Ctrl Maiusc B</b> su Windows.`],
   'sb-file': ['Dati da SmartBusiness', `Con i report di SmartBusiness l'app calcola da sola clienti e vendite previsti, giorno per giorno e ora per ora (anche per la VLH).<br><br><b>Il modo più veloce</b> è il pulsante <b>⬇️ Scarica da SmartBusiness</b>: i report arrivano qui da soli. Se preferisci scaricarli a mano, su <b>www.smart-business.info</b>:<ol style="margin:6px 0 6px 18px;padding:0">
     <li><b>Reports → Analisi Fasce Orarie → Fasce Orarie per Data</b>. Imposta: Periodo (le date si scelgono dal calendario), Fasce Orarie = <b>Quarti d'ora</b>, tutti i giorni, il tuo locale, Tipo = <b>Sales + GC</b> (in fondo alla pagina).</li>
@@ -1072,6 +1075,8 @@ const HOME_KEY = 'turni-home';
 const HOME_WIDGETS = [
   ['settimana', 'Questa settimana', 'Errori, avvisi e pubblicazione della settimana in corso', true],
   ['prossima', 'Prossima settimana', 'Come la settimana in corso, per la prossima', true],
+  ['csat', 'Recensioni dei clienti', 'Soddisfazione dei clienti (CSAT) di ieri, del mese e dell\'anno, anche per canale, con il testo per la mail', true],
+  ['google', 'Voto su Google', 'Voto medio e numero delle recensioni Google del locale', true],
   ['promemoria', 'Promemoria', 'Cose da non dimenticare: pubblicazione, ore totali, richieste in attesa, consegne, Carpigiani…', true],
   ['domani', 'Domani: chi apre e chi chiude', 'Le squadre di apertura e di chiusura di domani, con i manager', true],
   ['copertura', 'Copertura di oggi', 'Persone presenti ora per ora contro quelle richieste: le ore scoperte in rosso', true],
@@ -1097,8 +1102,12 @@ function homeLayout() {
   const order = (v && Array.isArray(v.order) ? v.order.filter((x) => ids.includes(x)) : []);
   ids.forEach((x) => { if (!order.includes(x)) order.push(x); }); // riquadri nuovi in fondo
   const shown = v && Array.isArray(v.shown) ? v.shown.filter((x) => ids.includes(x)) : HOME_WIDGETS.filter((w) => w[3]).map((w) => w[0]);
-  return { order, shown };
+  // riquadri nuovi (dopo che questo dispositivo ha personalizzato la Home): si vedono una volta, poi decide l'utente
+  const known = v && Array.isArray(v.known) ? v.known : ids.filter((x) => !HOME_NUOVI.includes(x));
+  if (v && Array.isArray(v.shown)) HOME_WIDGETS.forEach((w) => { if (w[3] && !known.includes(w[0]) && !shown.includes(w[0])) shown.push(w[0]); });
+  return { order, shown, known: ids };
 }
+const HOME_NUOVI = ['csat', 'google']; // aggiunti il 14/12/2026
 function saveHomeLayout(l) { try { localStorage.setItem(HOME_KEY, JSON.stringify(l)); } catch (e) { /* senza memoria del browser vale solo fino alla chiusura */ } }
 function homeMove(id, dir) {
   const l = homeLayout(), vis = l.order.filter((x) => l.shown.includes(x)), i = vis.indexOf(id), j = i + dir;
@@ -1189,6 +1198,8 @@ function homeExtraCards() {
   return {
     vendite: chart('vendite', 'Vendite rispetto all\'anno scorso', 'Stesso giorno, 52 settimane fa', chartSales, 'dash-vendite'),
     ore: chart('ore', 'Ore pianificate e ore previste', 'Crew, hospitality e doppi, senza manager', chartHours, 'dash-ore'),
+    csat: () => csatCard(),
+    google: () => googleCard(),
     reparti: () => {
       const ws = wsOf('reparti'), tot = {}; let sales = 0, giorni = 0;
       for (let k = 0; k < 7; k++) {
@@ -2578,6 +2589,184 @@ if (/[?&]sb=1(&|$)/.test(location.search)) {
     setTimeout(pronto, 2000);
   };
   setTimeout(pronto, 500);
+}
+// ================= RECENSIONI DEI CLIENTI (CSAT) =================
+// Dal sito delle recensioni (feedback.mcdonalds.com) con il preferito "Turni: Recensioni" (csat-legge.js): solo numeri, niente commenti.
+// state.csat = { letture: { 'AAAA-MM-GG' (il giorno "ieri" della lettura): { letto, mano?, ieri, mese, anno, google: { mese, anno } } } }
+// ieri/mese/anno = { tot: { n, p }, canali: { id: { n, p, nome } } }: n = questionari, p = quota di voti 5 su 5 (0–1, null = nessun dato)
+const CSAT_SITO = 'https://feedback.mcdonalds.com';
+const CSAT_CANALI = { 'Front Counter': 'Banco', McCafe: 'McCafé', Kiosk: 'Kiosk', 'Table Service': 'Servizio al tavolo', 'Drive Thru': 'Drive' };
+const CSAT_ORDINE = ['Front Counter', 'McCafe', 'Kiosk', 'Table Service', 'Drive Thru'];
+const csatNome = (id, c) => CSAT_CANALI[id] || (/chiosco|kiosk/i.test(`${id} ${(c && c.nome) || ''}`) ? 'Kiosk' : (c && c.nome) || id);
+const csatPct = (x) => (!x || x.p == null || !x.n ? '—' : `${Math.round(x.p * 100)}%`);
+const isoLocale = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+function csatUltima() {
+  const l = (state.csat && state.csat.letture) || {}, k = Object.keys(l).sort().pop();
+  return k ? { giorno: k, ...l[k] } : null;
+}
+function csatCanali(x) { // i canali che hanno dati in almeno un periodo, nell'ordine di sempre
+  const ids = new Set(); ['ieri', 'mese', 'anno'].forEach((p) => Object.keys((x[p] && x[p].canali) || {}).forEach((k) => ids.add(k)));
+  return [...ids].sort((a, b) => (CSAT_ORDINE.indexOf(a) + 1 || 99) - (CSAT_ORDINE.indexOf(b) + 1 || 99));
+}
+function csatPulisci(d) {
+  const num = (x, max) => (typeof x === 'number' && isFinite(x) && x >= 0 && x <= max ? x : null);
+  const per = (p) => {
+    if (!p || typeof p !== 'object') return null;
+    const canali = {};
+    Object.entries(p.canali && typeof p.canali === 'object' ? p.canali : {}).slice(0, 12).forEach(([k, c]) => {
+      if (c && num(c.n, 1e6)) canali[String(k).slice(0, 40)] = { n: Math.round(c.n), p: num(c.p, 1), nome: String(c.nome || k).slice(0, 40) };
+    });
+    const t = p.tot || {};
+    return { tot: { n: Math.round(num(t.n, 1e6) || 0), p: num(t.p, 1) }, canali };
+  };
+  const gg = (g) => (g && typeof g === 'object' ? { media: num(g.media, 5), n: Math.round(num(g.n, 1e7) || 0), stelle: [0, 1, 2, 3, 4].map((i) => Math.round(num(Array.isArray(g.stelle) ? g.stelle[i] : 0, 1e7) || 0)) } : null);
+  if (!d || typeof d !== 'object') return null;
+  const letto = new Date(d.letto);
+  if (isNaN(letto) || letto > new Date(Date.now() + 864e5)) return null;
+  const out = { letto: letto.toISOString(), ieri: per(d.ieri), mese: per(d.mese), anno: per(d.anno), google: { mese: gg(d.google && d.google.mese), anno: gg(d.google && d.google.anno) } };
+  if (d.mano) out.mano = true;
+  return out.ieri && out.mese && out.anno ? out : null;
+}
+function csatSalva(x) {
+  const giorno = T.toIso(T.toDay(isoLocale(new Date(x.letto))) - 1);
+  state.csat = state.csat && typeof state.csat === 'object' ? state.csat : {};
+  const l = { ...(state.csat.letture || {}), [giorno]: x };
+  Object.keys(l).sort().slice(0, -120).forEach((k) => delete l[k]); // tiene gli ultimi 120 giorni
+  state.csat.letture = l;
+  save(); render();
+  document.getElementById('toast').innerHTML = `<div class="bar"><span>⭐ Recensioni aggiornate: ieri ${x.ieri.tot.n} ${x.ieri.tot.n === 1 ? 'questionario' : 'questionari'}, soddisfazione del mese ${csatPct(x.mese.tot)}.</span><button class="go" onclick="copyCsatMail(this)">📋 Copia testo mail</button><button onclick="hideToast()" aria-label="chiudi">✕</button></div>`;
+}
+function csatTesto(x) {
+  const g = T.toDay(x.giorno), riga = (nome, f) => `• ${nome}: ieri ${f('ieri')} · mese ${f('mese')} · anno ${f('anno')}`;
+  const canali = csatCanali(x), ci = Object.entries(x.ieri.canali).filter(([, c]) => c.n);
+  return [`CSAT di ieri, ${T.longDate(g).toLowerCase()}: ${x.ieri.tot.n} ${x.ieri.tot.n === 1 ? 'recensione' : 'recensioni'}${ci.length ? ` (${ci.map(([k, c]) => `${csatNome(k, c)} ${c.n}`).join(', ')})` : ''}`,
+    '', 'Soddisfazione (clienti molto soddisfatti):',
+    riga('Generale', (p) => csatPct(x[p].tot)),
+    ...canali.map((k) => riga(csatNome(k, x.anno.canali[k] || x.mese.canali[k] || x.ieri.canali[k]), (p) => csatPct(x[p].canali[k]))),
+  ].join('\n');
+}
+async function copyCsatMail(btn) {
+  const x = csatUltima(); if (!x) return;
+  const t = csatTesto(x);
+  try { await navigator.clipboard.writeText(t); }
+  catch (e) { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); }
+  if (btn) btn.textContent = '✅ Copiato: incollalo nella mail';
+}
+function csatCard() {
+  const x = csatUltima(), ieri = T.toIso(T.todayDay() - 1);
+  const leggi = COMPACT ? '' : `<button class="btn${x && x.giorno === ieri ? '' : ' primary'}" onclick="showCsatDownload()">⭐ Leggi le recensioni</button>`;
+  const head = `<div class="hk" style="display:flex;align-items:center;gap:6px">Recensioni dei clienti ${ib('csat')}</div>`;
+  if (!x) return `<div class="card hcard">${head}${noData('Nessun dato ancora: premi Leggi le recensioni (serve il computer, una volta al giorno).')}<div class="hact">${leggi}<button class="btn" onclick="csatManuale()">✏️ Scrivi a mano</button></div></div>`;
+  const cella = (v) => `<td style="text-align:right;white-space:nowrap"><b>${csatPct(v)}</b> <span class="muted small">${v && v.n ? `(${v.n})` : ''}</span></td>`;
+  const righe = [['Generale', (p) => x[p].tot, true], ...csatCanali(x).map((k) => [csatNome(k, x.anno.canali[k] || x.mese.canali[k] || x.ieri.canali[k]), (p) => x[p].canali[k], false])];
+  const vecchio = x.giorno !== ieri;
+  return `<div class="card hcard">${head}<div class="hw">Ieri ${x.ieri.tot.n} ${x.ieri.tot.n === 1 ? 'recensione' : 'recensioni'} · ${csatPct(x.ieri.tot)}</div>
+    ${vecchio ? `<div class="hs warn">${icon('avviso', 16)} Sono i dati del ${esc(T.itDate(T.toDay(x.giorno)))}: quelli di ieri non sono ancora stati letti</div>` : ''}
+    <table class="list small csat" style="margin:6px 0 4px"><thead><tr><th></th><th style="text-align:right">Ieri</th><th style="text-align:right">Mese</th><th style="text-align:right">Anno</th></tr></thead>
+    <tbody>${righe.map(([nome, f, gen]) => `<tr><td>${gen ? `<b>${esc(nome)}</b>` : esc(nome)}</td>${['ieri', 'mese', 'anno'].map((p) => cella(f(p))).join('')}</tr>`).join('')}</tbody></table>
+    <div class="small muted">% di voti 5 su 5 (questionari) · ${x.mano ? 'scritti a mano' : 'letti'} il ${esc(fmtWhen(x.letto))} · <button class="link small" onclick="csatManuale()">scrivi a mano</button></div>
+    <div class="hact"><button class="btn${vecchio ? '' : ' primary'}" onclick="copyCsatMail(this)">📋 Copia testo mail</button>${leggi}</div></div>`;
+}
+function googleCard() {
+  const x = csatUltima(), g = x && x.google && x.google.anno, gm = x && x.google && x.google.mese;
+  const head = '<div class="hk">Voto su Google</div>';
+  if (!g || g.media == null) return `<div class="card hcard">${head}${noData('Arriva insieme alle recensioni dei clienti (Leggi le recensioni, nel riquadro Recensioni dei clienti).')}</div>`;
+  const v = (m) => m.toLocaleString('it-IT', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const stelle = (m) => [1, 2, 3, 4, 5].map((i) => `<span style="color:${m >= i - 0.25 ? '#f5a623' : 'var(--line)'}">★</span>`).join('');
+  const tot = g.stelle.reduce((s, n) => s + n, 0) || 1;
+  return `<div class="card hcard">${head}<div style="display:flex;align-items:center;gap:12px;margin:4px 0 8px"><span style="font-size:38px;font-weight:800;line-height:1">${v(g.media)}</span>
+    <span><span style="font-size:20px;letter-spacing:1px">${stelle(g.media)}</span><br><span class="small muted">${g.n.toLocaleString('it-IT')} recensioni quest'anno</span></span></div>
+    <div class="rbars">${[5, 4, 3, 2, 1].map((s) => { const n = g.stelle[s - 1]; return `<div class="rbar"><span class="rl">${s} ★</span><span class="rt"><i style="width:${Math.max(1, (n / tot) * 100)}%"></i></span><b>${Math.round((n / tot) * 100)}%</b><span class="small muted re">${n}</span></div>`; }).join('')}</div>
+    <div class="small muted" style="margin-top:6px">${gm && gm.n ? `Questo mese: ${v(gm.media)} su ${gm.n} ${gm.n === 1 ? 'recensione' : 'recensioni'}` : 'Questo mese nessuna recensione'} · letto il ${esc(fmtWhen(x.letto))}</div></div>`;
+}
+function csatBookmarklet() {
+  return `javascript:(function(){var s=document.createElement('script');s.src='${APP_BASE}csat-legge.js?t='+Date.now();s.setAttribute('data-app','${APP_BASE}');document.body.appendChild(s);})()`;
+}
+async function copyCsatBookmarklet(btn) {
+  const t = csatBookmarklet();
+  try { await navigator.clipboard.writeText(t); }
+  catch (e) { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); }
+  btn.textContent = '✅ Copiato';
+}
+function openCsat() {
+  const w = window.open(CSAT_SITO + '/homepage/ui', 'turni-csat');
+  if (!w) return showModal(`<h3>Chrome ha bloccato la scheda</h3><p>Permetti le finestre pop-up per questo sito e riprova.</p><div class="actions"><button class="btn primary" onclick="closeModal()">OK</button></div>`);
+  closeModal();
+}
+function showCsatDownload() {
+  const x = csatUltima(), ok = x && x.giorno === T.toIso(T.todayDay() - 1);
+  showModal(`<h3>⭐ Leggi le recensioni dei clienti</h3>
+    ${ok ? `<div class="notice" style="background:#e5f4e4;border-color:#9fd39b">✅ Le recensioni di ieri sono già nell'app (lette il ${esc(fmtWhen(x.letto))}). Puoi rileggerle se vuoi i numeri aggiornati.</div>` : ''}
+    <p>I numeri del sito delle recensioni (soddisfazione di ieri, del mese e dell'anno, per canale, e il voto su Google) arrivano qui da soli.</p>
+    <div class="card" style="padding:12px 14px;margin:10px 0">
+      <b>📖 La prima volta (una volta sola): metti il pulsante nei preferiti di Chrome</b> <span class="small muted">(vale per Mac e Windows)</span>
+      <ol style="margin:8px 0 0 18px;padding:0;line-height:1.65">
+        <li><b>Fai comparire la barra dei preferiti</b>: premi insieme <b>⌘ + Maiusc + B</b> su Mac, <b>Ctrl + Maiusc + B</b> su Windows (se si vede già, va bene così).</li>
+        <li><b>Modo veloce</b>: tieni premuto il pulsante giallo qui sotto e trascinalo sulla barra dei preferiti, poi lascialo.
+          <div style="margin:8px 0 4px"><a href="${esc(csatBookmarklet())}" onclick="event.preventDefault();showInfo('csat-preferito')" title="Trascinalo nella barra dei preferiti" style="display:inline-flex;align-items:center;gap:6px;background:#ffbc0d;color:#000;padding:9px 16px;border-radius:10px;text-decoration:none;font-weight:700;cursor:grab;box-shadow:0 2px 6px rgba(0,0,0,.15)">📅 Turni: Recensioni</a> <span class="small muted">← trascinalo in alto</span></div></li>
+        <li><b>Se il trascinamento non funziona</b>: premi <button class="btn" style="padding:4px 10px" onclick="copyCsatBookmarklet(this)">📋 Copia il preferito</button>, poi tasto destro sulla barra dei preferiti → <b>Aggiungi pagina…</b>; in <b>Nome</b> scrivi <i>Turni: Recensioni</i>, in <b>URL</b> incolla (<b>⌘ + V</b> su Mac, <b>Ctrl + V</b> su Windows) e premi <b>Salva</b>.</li></ol>
+    </div>
+    <b>Ogni mattina:</b>
+    <ol style="margin:6px 0 6px 18px;padding:0;line-height:1.6">
+      <li>Premi <b>Apri il sito delle recensioni</b> qui sotto ed entra con il tuo utente, se te lo chiede.</li>
+      <li>Premi il preferito <b>📅 Turni: Recensioni</b>: in pochi secondi i numeri arrivano qui.</li>
+      <li>Nel riquadro <b>Recensioni dei clienti</b> premi <b>Copia testo mail</b> e incollalo nella mail.</li></ol>
+    <p class="small muted">Il sito mostra solo il locale del tuo utente. Serve Chrome (o Edge) su un computer.</p>
+    <div class="actions"><button class="btn" onclick="closeModal()">Chiudi</button><button class="btn primary" onclick="openCsat()">Apri il sito delle recensioni</button></div>`);
+}
+function csatManuale() {
+  const x = csatUltima(), stesso = x && x.giorno === T.toIso(T.todayDay() - 1) ? x : null;
+  const righe = [['tot', 'Generale'], ...['Front Counter', 'McCafe', 'Kiosk', 'Table Service'].map((k) => [k, CSAT_CANALI[k]])];
+  const val = (k, p, c) => { const v = stesso && (k === 'tot' ? stesso[p].tot : stesso[p].canali[k]); if (!v) return ''; return c === 'n' ? (v.n || '') : v.p == null || !v.n ? '' : Math.round(v.p * 100); };
+  const inp = (k, p, c) => `<input type="number" min="0" ${c === 'p' ? 'max="100"' : ''} step="1" data-k="${esc(k)}" data-p="${p}" data-c="${c}" value="${val(k, p, c)}" style="width:64px">`;
+  showModal(`<h3>✏️ Recensioni scritte a mano</h3>
+    <p class="small muted">Copia i numeri dalla dashboard del sito delle recensioni. % = clienti molto soddisfatti; N = quanti questionari. Lascia vuoto quello che non c'è.</p>
+    <table class="list small"><thead><tr><th></th><th>Ieri N</th><th>Ieri %</th><th>Mese N</th><th>Mese %</th><th>Anno N</th><th>Anno %</th></tr></thead>
+    <tbody>${righe.map(([k, nome]) => `<tr><td><b>${esc(nome)}</b></td>${['ieri', 'mese', 'anno'].map((p) => `<td>${inp(k, p, 'n')}</td><td>${inp(k, p, 'p')}</td>`).join('')}</tr>`).join('')}</tbody></table>
+    <div class="actions"><button class="btn" onclick="closeModal()">Annulla</button><button class="btn primary" onclick="csatManualeSalva()">Salva</button></div>`);
+}
+function csatManualeSalva() {
+  const d = { letto: new Date().toISOString(), mano: true, ieri: { tot: {}, canali: {} }, mese: { tot: {}, canali: {} }, anno: { tot: {}, canali: {} } };
+  document.querySelectorAll('#modal input[data-k]').forEach((el) => {
+    if (el.value === '') return;
+    const v = Math.max(0, Number(el.value)), { k, p, c } = el.dataset, dst = k === 'tot' ? d[p].tot : (d[p].canali[k] = d[p].canali[k] || { nome: CSAT_CANALI[k] });
+    dst[c] = c === 'p' ? Math.min(100, v) / 100 : Math.round(v);
+  });
+  ['ieri', 'mese', 'anno'].forEach((p) => { // un canale con la % ma senza N conta 1, così la % si vede
+    Object.values(d[p].canali).forEach((c) => { if (c.p != null && !c.n) c.n = 1; });
+    if (d[p].tot.p != null && !d[p].tot.n) d[p].tot.n = Object.values(d[p].canali).reduce((s, c) => s + (c.n || 0), 0) || 1;
+  });
+  const old = csatUltima();
+  if (old && old.giorno === T.toIso(T.todayDay() - 1) && old.google) d.google = old.google;
+  const x = csatPulisci(d);
+  closeModal();
+  if (x) csatSalva(x);
+}
+// il preferito, sul sito delle recensioni aperto da qui, manda i numeri
+window.addEventListener('message', (ev) => {
+  if (ev.origin !== CSAT_SITO || !ev.data || ev.data.tipo !== 'turni-csat') return;
+  if (!sbReady()) return; // il preferito riprova da solo per qualche secondo
+  const x = csatPulisci(ev.data);
+  if (!x) return;
+  try { ev.source.postMessage({ tipo: 'turni-csat-ricevuto' }, ev.origin); } catch (e) { /* niente */ }
+  try { window.focus(); } catch (e) { /* niente */ }
+  csatSalva(x);
+});
+// aperta dal preferito senza l'app dietro: i numeri arrivano nell'indirizzo (#csat=…); si chiede conferma del locale
+if (/^#csat=/.test(location.hash)) {
+  let x = null;
+  try { x = csatPulisci(JSON.parse(decodeURIComponent(location.hash.slice(6)))); } catch (e) { x = null; }
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* niente */ }
+  let n = 0;
+  const chiedi = () => {
+    if (!x || n++ > 300) return;
+    if (!sbReady()) { setTimeout(chiedi, 1000); return; }
+    ui.csatArrivo = x;
+    showModal(`<h3>⭐ Recensioni dei clienti</h3><p>Sono arrivati i numeri del sito delle recensioni: ieri <b>${x.ieri.tot.n}</b> ${x.ieri.tot.n === 1 ? 'questionario' : 'questionari'}, soddisfazione del mese <b>${csatPct(x.mese.tot)}</b>.</p>
+      <p>Li salvo in <b>${esc(state.config.storeName || 'questo locale')}</b>? (Il sito mostra il locale dell'utente con cui sei entrato.)</p>
+      <div class="actions"><button class="btn" onclick="ui.csatArrivo=null;closeModal()">Annulla</button><button class="btn primary" onclick="const x=ui.csatArrivo;ui.csatArrivo=null;closeModal();csatSalva(x)">Salva</button></div>`);
+  };
+  setTimeout(chiedi, 500);
 }
 /** Vendite e GC del giorno divise per canale, con le quote medie delle ultime 4 settimane (d.canali = { chiosco: { s, g } ... }). */
 const CANALI = { chiosco: 'Kiosk', mccafe: 'McCafé', front: 'Front', mcdelivery: 'McDelivery', drive: 'Drive', altro: 'Altro' };
