@@ -702,7 +702,7 @@ const INFO = {
   'store': [`Store`, `Qui si adatta l'app a questo locale: orari, postazioni e regole. Ogni locale ha le sue impostazioni (salvate e cifrate con i suoi dati): un locale nuovo le imposta qui, senza cambiare il programma.<br><br>Le <b>squadre di apertura e chiusura</b> (quante persone per postazione) si impostano in Regole → Fasce di copertura; <b>chi può aprire o chiudere</b> in Persone → Aperture e chiusure; durate e stacchi dei crew in Regole.`],
   'aperture-note': [`Chi apre e chi chiude`, `Per le <b>chiusure</b>: finché per una postazione non segni nessuno, possono chiudere tutti quelli formati in quella postazione (Formazione). Appena ne segni almeno uno, chiudono solo quelli segnati. La <b>Sala</b> la possono chiudere sia crew sia hospitality.<br><br>Chi è 🎓 in formazione non apre e non chiude mai da solo. In <b>apertura</b> c'è solo la squadra di apertura impostata in Regole → Fasce di copertura.`],
   'csat-preferito': ['Il pulsante va nei preferiti', `Questo pulsante non funziona qui nell'app: va <b>trascinato</b> (tieni premuto e sposta) nella barra dei preferiti di Chrome. Poi lo premi quando sei dentro il sito delle recensioni.<br><br>Se la barra dei preferiti non si vede: <b>⌘ Maiusc B</b> su Mac, <b>Ctrl Maiusc B</b> su Windows.`],
-  'csat': ['Recensioni dei clienti (CSAT)', `<b>Cosa mostra</b>: i questionari dei clienti del sito delle recensioni (feedback.mcdonalds.com), come nella dashboard "Panoramica del ristorante": per <b>ieri</b>, <b>questo mese</b> e <b>quest'anno</b>, la percentuale di clienti <b>molto soddisfatti</b> (voto 5 su 5, "Top-Box") e tra parentesi quanti questionari. Prima la soddisfazione generale, poi divisa per canale.<br><br><b>Come si aggiorna</b>: la mattina premi <b>Leggi le recensioni</b>, poi il preferito <b>📅 Turni: Recensioni</b> sul sito. Nell'app arrivano solo i numeri, niente commenti.<br><br><b>Copia testo mail</b> prepara il messaggio con i numeri da incollare nella mail del mattino.`],
+  'csat': ['Recensioni dei clienti (CSAT)', `<b>Cosa mostra</b>: i questionari dei clienti del sito delle recensioni (feedback.mcdonalds.com), come nella dashboard "Panoramica del ristorante": per <b>ieri</b>, <b>questo mese</b> e <b>quest'anno</b>, la percentuale di clienti <b>molto soddisfatti</b> (voto 5 su 5, "Top-Box") e tra parentesi quanti questionari. Prima la soddisfazione generale, poi divisa per canale.<br><br><b>Come si aggiorna</b>: la mattina premi <b>Leggi le recensioni</b>, poi il preferito <b>📅 Turni: Recensioni</b> sul sito. Nell'app arrivano solo i numeri, niente commenti.<br><br><b>Copia testo mail</b> prepara la tabella della mail del mattino (OSAT GEN, Banco, McCafé, Kiosk): prima scrivi R2P e MFY di ieri, che non arrivano dal sito. Il Kiosk è il "Servizio al tavolo" del sito.`],
   'sb-preferito': ['Il pulsante va nei preferiti', `Questo pulsante non funziona qui nell'app: va <b>trascinato</b> (tieni premuto e sposta) nella barra dei preferiti di Chrome. Poi lo premi quando sei dentro SmartBusiness.<br><br>Se la barra dei preferiti non si vede: <b>⌘ Maiusc B</b> su Mac, <b>Ctrl Maiusc B</b> su Windows.`],
   'sb-file': ['Dati da SmartBusiness', `Con i report di SmartBusiness l'app calcola da sola clienti e vendite previsti, giorno per giorno e ora per ora (anche per la VLH).<br><br><b>Il modo più veloce</b> è il pulsante <b>⬇️ Scarica da SmartBusiness</b>: i report arrivano qui da soli. Se preferisci scaricarli a mano, su <b>www.smart-business.info</b>:<ol style="margin:6px 0 6px 18px;padding:0">
     <li><b>Reports → Analisi Fasce Orarie → Fasce Orarie per Data</b>. Imposta: Periodo (le date si scelgono dal calendario), Fasce Orarie = <b>Quarti d'ora</b>, tutti i giorni, il tuo locale, Tipo = <b>Sales + GC</b> (in fondo alla pagina).</li>
@@ -2642,30 +2642,56 @@ function csatSalva(x) {
   Object.keys(l).sort().slice(0, -120).forEach((k) => delete l[k]); // tiene gli ultimi 120 giorni
   state.csat.letture = l;
   save(); render();
-  document.getElementById('toast').innerHTML = `<div class="bar"><span>⭐ Recensioni aggiornate: ieri ${x.ieri.tot.n} ${x.ieri.tot.n === 1 ? 'questionario' : 'questionari'}, soddisfazione del mese ${csatPct(x.mese.tot)}.</span><button class="go" onclick="copyCsatMail(this)">📋 Copia testo mail</button><button onclick="hideToast()" aria-label="chiudi">✕</button></div>`;
+  document.getElementById('toast').innerHTML = `<div class="bar"><span>⭐ Recensioni aggiornate: ieri ${x.ieri.tot.n} ${x.ieri.tot.n === 1 ? 'questionario' : 'questionari'}, soddisfazione del mese ${csatPct(x.mese.tot)}.</span><button class="go" onclick="copyCsatMail()">📋 Copia testo mail</button><button onclick="hideToast()" aria-label="chiudi">✕</button></div>`;
 }
 /** La tabella della mail del mattino (come quella dei manager): OSAT GEN, BANCO, MCCAFE', KIOSK × N.FEEDBACK, % GIORNO, % MESE, % ANNO. */
 function csatMail(x) {
   const per = Object.fromEntries(csatRighe(x).map((r) => [r.nome, r]));
   const righe = [['OSAT GEN', { ieri: x.ieri.tot, mese: x.mese.tot, anno: x.anno.tot }], ['BANCO', per.Banco], ['MCCAFE\'', per['McCafé']], ['KIOSK', per.Kiosk]]
     .map(([nome, r]) => [nome, String((r && r.ieri && r.ieri.n) || 0), csatMailPct(r && r.ieri), csatMailPct(r && r.mese), csatMailPct(r && r.anno)]);
-  const testa = ['', 'N.FEEDBACK', '% GIORNO', '% MESE', '% ANNO'];
-  const titolo = `Dati mattina ${state.config.storeName || ''} ${T.itDate(T.toDay(x.giorno))}`.replace(/\s+/g, ' ');
+  const testa = ['', 'N.FEEDBACK', '% GIORNO', '% MESE', '% ANNO'], locale = String(state.config.storeName || '').trim();
+  const g = T.toDay(x.giorno), tm = csatTempi(x.giorno);
+  const titolo = `Dati mattina ${locale} ${T.itDate(g)}`.replace(/\s+/g, ' ');
+  const tempi = [[locale.toUpperCase(), T.itDate(g).slice(0, 5)], ['R2P', tm.r2p || ''], ['MFY', tm.mfy || '']];
   const td = (v, i, th) => `<${th ? 'th' : 'td'} style="border:1px solid #999;padding:3px 10px;text-align:${i ? 'center' : 'left'}">${th || !i ? `<b>${esc(v)}</b>` : esc(v)}</${th ? 'th' : 'td'}>`;
-  const html = `<p><b>${esc(titolo)}</b></p><table style="border-collapse:collapse;font-family:Arial,sans-serif;font-size:13px"><tr>${testa.map((v, i) => td(v, i, true)).join('')}</tr>${righe.map((r) => `<tr>${r.map((v, i) => td(v, i)).join('')}</tr>`).join('')}</table>`;
-  const testo = [titolo, '', testa.join('\t'), ...righe.map((r) => r.join('\t'))].join('\n');
-  return { titolo, righe, html, testo };
+  const tab = (head, rows) => `<table style="border-collapse:collapse;font-family:Arial,sans-serif;font-size:13px;margin:0 0 14px">${head ? `<tr>${head.map((v, i) => td(v, i, true)).join('')}</tr>` : ''}${rows.map((r) => `<tr>${r.map((v, i) => td(v, i)).join('')}</tr>`).join('')}</table>`;
+  const html = `<p><b>${esc(titolo)}</b></p>${tab(null, tempi)}${tab(testa, righe)}`;
+  const testo = [titolo, '', ...tempi.map((r) => r.join('\t')), '', testa.join('\t'), ...righe.map((r) => r.join('\t'))].join('\n');
+  return { titolo, tempi, righe, html, testo };
 }
 const csatTesto = (x) => csatMail(x).testo;
-async function copyCsatMail(btn) {
+/** R2P e MFY del giorno (scritti a mano: non arrivano dal sito delle recensioni). */
+const csatTempi = (giorno) => ((state.csat && state.csat.tempi) || {})[giorno] || {};
+function copyCsatMail() { // prima si scrivono R2P e MFY di ieri, poi si copia la mail
   const x = csatUltima(); if (!x) return;
+  hideToast();
+  const tm = csatTempi(x.giorno), anteprima = () => `<div style="overflow-x:auto;background:#fff;color:#111;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0">${csatMail(x).html}</div>`;
+  showModal(`<h3>📋 Mail del mattino</h3>
+    <p class="small muted" style="margin:0 0 8px">R2P e MFY del ${esc(T.itDate(T.toDay(x.giorno)))} non arrivano dal sito delle recensioni: scrivili qui (restano salvati).</p>
+    <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center">
+      <label><b>R2P</b> <input id="csat-r2p" maxlength="12" inputmode="decimal" value="${esc(tm.r2p || '')}" style="width:80px" oninput="csatTempiScrivi()"></label>
+      <label><b>MFY</b> <input id="csat-mfy" maxlength="12" inputmode="decimal" value="${esc(tm.mfy || '')}" style="width:80px" oninput="csatTempiScrivi()"></label></div>
+    <div id="csat-anteprima">${anteprima()}</div>
+    <div class="actions"><button class="btn" onclick="closeModal()">Chiudi</button><button class="btn primary" onclick="csatCopia(this)">📋 Copia la mail</button></div>`);
+}
+function csatTempiScrivi() {
+  const x = csatUltima(); if (!x) return;
+  const v = (id) => String((document.getElementById(id) || {}).value || '').trim().slice(0, 12);
+  state.csat.tempi = { ...(state.csat.tempi || {}), [x.giorno]: { r2p: v('csat-r2p'), mfy: v('csat-mfy') } };
+  const t = state.csat.tempi; Object.keys(t).sort().slice(0, -120).forEach((k) => delete t[k]);
+  save();
+  const a = document.getElementById('csat-anteprima'); if (a) a.firstElementChild.innerHTML = csatMail(x).html;
+}
+async function csatCopia(btn) {
+  const x = csatUltima(); if (!x) return;
+  csatTempiScrivi();
   const m = csatMail(x);
   try { await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([m.html], { type: 'text/html' }), 'text/plain': new Blob([m.testo], { type: 'text/plain' }) })]); }
   catch (e) {
     try { await navigator.clipboard.writeText(m.testo); }
     catch (e2) { const a = document.createElement('textarea'); a.value = m.testo; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); }
   }
-  if (btn) btn.textContent = '✅ Copiato: incollalo nella mail';
+  if (btn) btn.textContent = '✅ Copiata: incollala nella mail';
 }
 function csatCard() {
   const x = csatUltima(), ieri = T.toIso(T.todayDay() - 1);
@@ -2680,7 +2706,7 @@ function csatCard() {
     <table class="list small csat" style="margin:6px 0 4px"><thead><tr><th></th><th style="text-align:right">Ieri</th><th style="text-align:right">Mese</th><th style="text-align:right">Anno</th></tr></thead>
     <tbody>${righe.map(([nome, f, gen]) => `<tr><td>${gen ? `<b>${esc(nome)}</b>` : esc(nome)}</td>${['ieri', 'mese', 'anno'].map((p) => cella(f(p))).join('')}</tr>`).join('')}</tbody></table>
     <div class="small muted">% di voti 5 su 5 (questionari) · ${x.mano ? 'scritti a mano' : 'letti'} il ${esc(fmtWhen(x.letto))} · <button class="link small" onclick="csatManuale()">scrivi a mano</button></div>
-    <div class="hact"><button class="btn${vecchio ? '' : ' primary'}" onclick="copyCsatMail(this)">📋 Copia testo mail</button>${leggi}</div></div>`;
+    <div class="hact"><button class="btn${vecchio ? '' : ' primary'}" onclick="copyCsatMail()">📋 Copia testo mail</button>${leggi}</div></div>`;
 }
 function googleCard() {
   const x = csatUltima(), g = x && x.google && x.google.anno, gm = x && x.google && x.google.mese;
