@@ -702,7 +702,7 @@ const INFO = {
   'store': [`Store`, `Qui si adatta l'app a questo locale: orari, postazioni e regole. Ogni locale ha le sue impostazioni (salvate e cifrate con i suoi dati): un locale nuovo le imposta qui, senza cambiare il programma.<br><br>Le <b>squadre di apertura e chiusura</b> (quante persone per postazione) si impostano in Regole → Fasce di copertura; <b>chi può aprire o chiudere</b> in Persone → Aperture e chiusure; durate e stacchi dei crew in Regole.`],
   'aperture-note': [`Chi apre e chi chiude`, `Per le <b>chiusure</b>: finché per una postazione non segni nessuno, possono chiudere tutti quelli formati in quella postazione (Formazione). Appena ne segni almeno uno, chiudono solo quelli segnati. La <b>Sala</b> la possono chiudere sia crew sia hospitality.<br><br>Chi è 🎓 in formazione non apre e non chiude mai da solo. In <b>apertura</b> c'è solo la squadra di apertura impostata in Regole → Fasce di copertura.`],
   'csat-preferito': ['Il pulsante va nei preferiti', `Questo pulsante non funziona qui nell'app: va <b>trascinato</b> (tieni premuto e sposta) nella barra dei preferiti di Chrome. Poi lo premi quando sei dentro il sito delle recensioni.<br><br>Se la barra dei preferiti non si vede: <b>⌘ Maiusc B</b> su Mac, <b>Ctrl Maiusc B</b> su Windows.`],
-  'csat': ['Recensioni dei clienti (CSAT)', `<b>Cosa mostra</b>: i questionari dei clienti del sito delle recensioni (feedback.mcdonalds.com), come nella dashboard "Panoramica del ristorante", <b>fino a ieri</b>: il giorno di ieri, il mese e l'anno (il primo del mese vale il mese appena finito), la percentuale di clienti <b>molto soddisfatti</b> (voto 5 su 5, "Top-Box") e tra parentesi quanti questionari. Prima la soddisfazione generale, poi divisa per canale.<br><br><b>Come si aggiorna</b>: la mattina premi <b>Leggi le recensioni</b>, poi il preferito <b>📅 Turni: Recensioni</b> sul sito. Nell'app arrivano solo i numeri, niente commenti.<br><br><b>Copia testo mail</b> prepara la tabella della mail del mattino (OSAT GEN, Banco, McCafé, Kiosk): prima scrivi R2P e MFY di ieri, che non arrivano dal sito. Il Kiosk è il "Servizio al tavolo" del sito.`],
+  'csat': ['Recensioni dei clienti (CSAT)', `<b>Cosa mostra</b>: i questionari dei clienti del sito delle recensioni (feedback.mcdonalds.com), come nella dashboard "Panoramica del ristorante", <b>fino a ieri</b>: il giorno di ieri, il mese e l'anno (il primo del mese vale il mese appena finito), la <b>soddisfazione a scala</b>, come nel vecchio sito (ogni voto vale una percentuale e si fa la media: 5 = 100%, 4 = 75%, 3 = 50%, 2 = 25%, 1 = 0%) e tra parentesi quanti questionari. La dashboard del sito invece conta solo i 5 su 5, per questo i suoi numeri sono più bassi. Prima la soddisfazione generale, poi divisa per canale.<br><br><b>Come si aggiorna</b>: la mattina premi <b>Leggi le recensioni</b>, poi il preferito <b>📅 Turni: Recensioni</b> sul sito. Nell'app arrivano solo i numeri, niente commenti.<br><br><b>Copia testo mail</b> prepara la tabella della mail del mattino (OSAT GEN, Banco, McCafé, Kiosk): prima scrivi R2P e MFY di ieri, che non arrivano dal sito. Il Kiosk è il "Servizio al tavolo" del sito.`],
   'sb-preferito': ['Il pulsante va nei preferiti', `Questo pulsante non funziona qui nell'app: va <b>trascinato</b> (tieni premuto e sposta) nella barra dei preferiti di Chrome. Poi lo premi quando sei dentro SmartBusiness.<br><br>Se la barra dei preferiti non si vede: <b>⌘ Maiusc B</b> su Mac, <b>Ctrl Maiusc B</b> su Windows.`],
   'sb-file': ['Dati da SmartBusiness', `Con i report di SmartBusiness l'app calcola da sola clienti e vendite previsti, giorno per giorno e ora per ora (anche per la VLH).<br><br><b>Il modo più veloce</b> è il pulsante <b>⬇️ Scarica da SmartBusiness</b>: i report arrivano qui da soli. Se preferisci scaricarli a mano, su <b>www.smart-business.info</b>:<ol style="margin:6px 0 6px 18px;padding:0">
     <li><b>Reports → Analisi Fasce Orarie → Fasce Orarie per Data</b>. Imposta: Periodo (le date si scelgono dal calendario), Fasce Orarie = <b>Quarti d'ora</b>, tutti i giorni, il tuo locale, Tipo = <b>Sales + GC</b> (in fondo alla pagina).</li>
@@ -2593,7 +2593,8 @@ if (/[?&]sb=1(&|$)/.test(location.search)) {
 // ================= RECENSIONI DEI CLIENTI (CSAT) =================
 // Dal sito delle recensioni (feedback.mcdonalds.com) con il preferito "Turni: Recensioni" (csat-legge.js): solo numeri, niente commenti.
 // state.csat = { letture: { 'AAAA-MM-GG' (il giorno "ieri" della lettura): { letto, mano?, ieri, mese, anno, google: { mese, anno } } } }
-// ieri/mese/anno = { tot: { n, p }, canali: { id: { n, p, nome } } }: n = questionari, p = quota di voti 5 su 5 (0–1, null = nessun dato)
+// ieri/mese/anno = { tot: { n, p }, canali: { id: { n, p, nome } } }: n = questionari, p = soddisfazione a scala (media dei voti:
+// 5 = 100%, 4 = 75%, 3 = 50%, 2 = 25%, 1 = 0%, come nel vecchio sito; 0–1, null = nessun dato)
 const CSAT_SITO = 'https://feedback.mcdonalds.com';
 // Kiosk = "Servizio al tavolo" del sito (chi ordina al kiosk e riceve al tavolo) più il canale "Chiosco di autoordinazione", se ha dati
 const CSAT_CANALI = { 'Front Counter': 'Banco', McCafe: 'McCafé', Kiosk: 'Kiosk', 'Table Service': 'Kiosk', 'Drive Thru': 'Drive' };
@@ -2633,6 +2634,7 @@ function csatPulisci(d) {
   if (isNaN(letto) || letto > new Date(Date.now() + 864e5)) return null;
   const out = { letto: letto.toISOString(), ieri: per(d.ieri), mese: per(d.mese), anno: per(d.anno), google: { mese: gg(d.google && d.google.mese), anno: gg(d.google && d.google.anno) } };
   if (d.mano) out.mano = true;
+  if (d.scala) out.scala = true;
   return out.ieri && out.mese && out.anno ? out : null;
 }
 function csatSalva(x) {
@@ -2705,7 +2707,7 @@ function csatCard() {
     ${vecchio ? `<div class="hs warn">${icon('avviso', 16)} Sono i dati del ${esc(T.itDate(T.toDay(x.giorno)))}: quelli di ieri non sono ancora stati letti</div>` : ''}
     <table class="list small csat" style="margin:6px 0 4px"><thead><tr><th></th><th style="text-align:right">Ieri</th><th style="text-align:right">Mese</th><th style="text-align:right">Anno</th></tr></thead>
     <tbody>${righe.map(([nome, f, gen]) => `<tr><td>${gen ? `<b>${esc(nome)}</b>` : esc(nome)}</td>${['ieri', 'mese', 'anno'].map((p) => cella(f(p))).join('')}</tr>`).join('')}</tbody></table>
-    <div class="small muted">% di voti 5 su 5 (questionari) · ${x.mano ? 'scritti a mano' : 'letti'} il ${esc(fmtWhen(x.letto))} · <button class="link small" onclick="csatManuale()">scrivi a mano</button></div>
+    <div class="small muted">${x.scala || x.mano ? 'soddisfazione: 5 = 100%, 4 = 75%, 3 = 50%, 2 = 25%, 1 = 0%' : '% di voti 5 su 5 (lettura vecchia: rileggi)'} (questionari) · ${x.mano ? 'scritti a mano' : 'letti'} il ${esc(fmtWhen(x.letto))} · <button class="link small" onclick="csatManuale()">scrivi a mano</button></div>
     <div class="hact"><button class="btn${vecchio ? '' : ' primary'}" onclick="copyCsatMail()">📋 Copia testo mail</button>${leggi}</div></div>`;
 }
 function googleCard() {
@@ -2762,13 +2764,13 @@ function csatManuale() {
   const val = (k, p, c) => { const v = stesso && (k === 'tot' ? stesso[p].tot : (gruppi[CSAT_CANALI[k]] || {})[p]); if (!v) return ''; return c === 'n' ? (v.n || '') : v.p == null || !v.n ? '' : Math.round(v.p * 10000) / 100; };
   const inp = (k, p, c) => `<input type="number" min="0" ${c === 'p' ? 'max="100" step="0.01"' : 'step="1"'} data-k="${esc(k)}" data-p="${p}" data-c="${c}" value="${val(k, p, c)}" style="width:64px">`;
   showModal(`<h3>✏️ Recensioni scritte a mano</h3>
-    <p class="small muted">Copia i numeri dalla dashboard del sito delle recensioni. % = clienti molto soddisfatti; N = quanti questionari. Lascia vuoto quello che non c'è.</p>
+    <p class="small muted">% = soddisfazione a scala (5 = 100%, 4 = 75%, 3 = 50%, 2 = 25%, 1 = 0%, media dei questionari); N = quanti questionari. Lascia vuoto quello che non c'è.</p>
     <table class="list small"><thead><tr><th></th><th>Ieri N</th><th>Ieri %</th><th>Mese N</th><th>Mese %</th><th>Anno N</th><th>Anno %</th></tr></thead>
     <tbody>${righe.map(([k, nome]) => `<tr><td><b>${esc(nome)}</b></td>${['ieri', 'mese', 'anno'].map((p) => `<td>${inp(k, p, 'n')}</td><td>${inp(k, p, 'p')}</td>`).join('')}</tr>`).join('')}</tbody></table>
     <div class="actions"><button class="btn" onclick="closeModal()">Annulla</button><button class="btn primary" onclick="csatManualeSalva()">Salva</button></div>`);
 }
 function csatManualeSalva() {
-  const d = { letto: new Date().toISOString(), mano: true, ieri: { tot: {}, canali: {} }, mese: { tot: {}, canali: {} }, anno: { tot: {}, canali: {} } };
+  const d = { letto: new Date().toISOString(), mano: true, scala: true, ieri: { tot: {}, canali: {} }, mese: { tot: {}, canali: {} }, anno: { tot: {}, canali: {} } };
   document.querySelectorAll('#modal input[data-k]').forEach((el) => {
     if (el.value === '') return;
     const v = Math.max(0, Number(el.value)), { k, p, c } = el.dataset, dst = k === 'tot' ? d[p].tot : (d[p].canali[k] = d[p].canali[k] || { nome: CSAT_CANALI[k] });

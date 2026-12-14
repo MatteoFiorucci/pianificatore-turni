@@ -1,6 +1,7 @@
 /* Recensioni dei clienti (CSAT): lo apre il pulsante nei preferiti ("Turni: Recensioni").
  * Sul sito delle recensioni (feedback.mcdonalds.com, già collegati) chiede al sito gli stessi numeri della dashboard
- * "Panoramica del ristorante" per ieri, questo mese e quest'anno: soddisfazione generale (Top-Box = voto 5 su 5)
+ * "Panoramica del ristorante" fino a ieri (giorno, mese, anno): soddisfazione generale a scala (media dei voti:
+ * 5 = 100%, 4 = 75%, 3 = 50%, 2 = 25%, 1 = 0%, come nel vecchio sito)
  * e divisa per canale, con il numero di questionari, più il voto medio di Google. Il sito mostra solo il locale
  * dell'utente collegato. All'app vanno solo questi numeri (niente commenti, niente nomi).
  */
@@ -43,7 +44,8 @@
   // (il primo del mese "mese" è tutto il mese appena finito). Provato sul sito il 14/12/2026.
   const FINO_A_IERI = { endOffsetAtDay: true, offset: { unit: 'day', count: 1 } };
   const PERIODI = { ieri: { unit: 'day', ...FINO_A_IERI }, mese: { unit: 'month', ...FINO_A_IERI }, anno: { unit: 'year', ...FINO_A_IERI } };
-  const OSAT = { id: 'osat', label: 'Count', function: 'topBottomBox', field: 'DM_0ovbtdz', boxRange: [5, 5] };
+  const OSAT = { id: 'osat', label: 'Avg', function: 'avg', field: 'DM_0ovbtdz' }; // media dei voti da 1 a 5
+  const scala = (v) => (v === null ? null : Math.max(0, Math.min(1, (v - 1) / 4))); // 1 → 0%, 5 → 100%
   const AGG = { component: 'fieldsets-aggregate', isComplete: true, combineGroupedLeafMembers: true, comparisons: [], limit: 350, includeValueMemberCount: true, localizeDataLabels: true, defaultLanguageKeys: true };
   const CONF = {
     tot: { main: { ...AGG, metrics: [OSAT], axes: [] } },
@@ -72,12 +74,12 @@
     const md = t.main.data || {}, canali = {};
     const dim = ((c.main.axes || [])[0] || {}).dimensions || [], membri = (dim[0] && dim[0].members) || {};
     (Array.isArray(c.main.data) ? c.main.data : []).forEach((d) => {
-      const n = quanti(d.meta), v = num(d.value);
+      const n = quanti(d.meta), v = scala(num(d.value));
       if (d && typeof d.id === 'string' && n) canali[d.id.slice(0, 40)] = { n, p: v, nome: String((membri[d.id] || {}).label || d.id).slice(0, 40) };
     });
     const somma = Object.values(canali).reduce((s, x) => s + x.n, 0);
     const n = quanti(md.meta) || quanti(t.main.meta) || somma;
-    return { tot: { n: num(md.value) === null && !somma ? 0 : n, p: num(md.value) }, canali };
+    return { tot: { n: num(md.value) === null && !somma ? 0 : n, p: scala(num(md.value)) }, canali };
   }
   async function google(p) {
     const g = await chiedi('google', p), stelle = [0, 0, 0, 0, 0];
@@ -113,7 +115,7 @@
     let dati;
     try {
       const [ieri, mese, anno, gMese, gAnno] = await Promise.all([periodo('ieri'), periodo('mese'), periodo('anno'), google('mese'), google('anno')]);
-      dati = { tipo: 'turni-csat', v: 1, letto: new Date().toISOString(), ieri, mese, anno, google: { mese: gMese, anno: gAnno } };
+      dati = { tipo: 'turni-csat', v: 2, scala: true, letto: new Date().toISOString(), ieri, mese, anno, google: { mese: gMese, anno: gAnno } };
     } catch (e) {
       errore(e && e.fatale ? 'Il sito non ti fa vedere i dati: entra con il tuo utente e riprova.' : 'Il sito delle recensioni non ha risposto (forse ha cambiato qualcosa). Riprova tra poco; se succede ancora, scrivi i numeri a mano nell\'app.');
       return;
