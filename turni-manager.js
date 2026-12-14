@@ -235,6 +235,10 @@
     // quante volte nelle 3 settimane prima ognuno ha fatto ogni ruolo nel weekend (ven–dom), per la rotazione
     const wkHist = new Map();
     for (const s of hist) if (T.dow(s.day) >= 5) { const k = s.managerId + '|' + kindOf(s); wkHist.set(k, (wkHist.get(k) || 0) + 1); }
+    // rotazione su tutta la settimana (come pranzi e cene delle hospitality): aperture, centrali e cene di ognuno
+    // nelle 4 settimane prima, tutti i giorni
+    const allHist = new Map();
+    for (const s of (state.mgrShifts || []).filter((x) => x.day >= ws - 28 && x.day < ws)) { const k = s.managerId + '|' + kindOf(s); allHist.set(k, (allHist.get(k) || 0) + 1); }
 
     const lim = limitsOf(state, ws), L = (m, d) => lim.get(m.id + '|' + d);
     // finestra tipica di un ruolo: serve a scegliere ruoli compatibili con le richieste accettate
@@ -325,8 +329,14 @@
               // domenica sera: meglio di no per chi il lunedì dopo ha l'orario flessibile o (settimana Carpigiani) l'ordine
               // del mercoledì, altrimenti il lunedì non ha un turno valido (stacco di 12 ore)
               if (k === 6 && isEvening(r) && ((m.flexDays || []).includes(1) || (carpiWeek(state, ws + 7) && (m.orderDays || []).includes(carpiDays(state).rm)))) v += 3;
-              if (r === 'A') v += 0.5 * plan.filter((x) => x.m === m && x.role === 'A').length;
-              if (r === 'C') v += 0.5 * plan.filter((x) => x.m === m && x.role === 'C').length;
+              // rotazione: si spinge verso il tipo di turno (apertura, centrale, cena) fatto di meno, contando le 4 settimane
+              // prima e questa (che pesa il triplo), così si alternano sia nella settimana sia nel mese
+              {
+                const KINDS = ['apertura', 'centrale', 'cena'], kr = kindOfRole(r);
+                const tot = (kd) => (allHist.get(m.id + '|' + kd) || 0) + 3 * plan.filter((x) => x.m === m && kindOfRole(x.role) === kd).length;
+                const media = KINDS.reduce((t, kd) => t + tot(kd), 0) / 3;
+                v += 1.2 * Math.max(-3, Math.min(3, tot(kr) - media));
+              }
               return v;
             };
             const r = choices.sort((x, y) => w(x) - w(y))[0];
@@ -488,6 +498,16 @@
     return out;
   }
 
+  /** Rotazione: per ognuno quante aperture, centrali e cene tra i giorni a e b (compresi); soloWeekend = solo ven–dom. */
+  function rotationStats(state, a, b, soloWeekend) {
+    const out = {};
+    for (const s of (state.mgrShifts || []).filter((x) => x.day >= a && x.day <= b && (!soloWeekend || T.dow(x.day) >= 5))) {
+      const o = (out[s.managerId] = out[s.managerId] || { apertura: 0, centrale: 0, cena: 0 });
+      o[kindOf(s)]++;
+    }
+    return out;
+  }
+
   /** Rotazione del weekend nelle ultime 4 settimane: per ognuno quante aperture, centrali e cene ven–dom. */
   function weekendStats(state, ws) {
     const out = {};
@@ -498,5 +518,5 @@
     return out;
   }
 
-  root.TurniManager = { workOf: (l, state) => { if (state) loadCfg(state); return workOf(l); }, generate, check, weekendStats, carpiWeek, carpiDays, targetOf, ROLE_TXT, kindOf, lenOk };
+  root.TurniManager = { workOf: (l, state) => { if (state) loadCfg(state); return workOf(l); }, generate, check, weekendStats, rotationStats, carpiWeek, carpiDays, targetOf, ROLE_TXT, kindOf, lenOk };
 })(typeof window !== 'undefined' ? window : globalThis);
