@@ -5106,13 +5106,13 @@ function mrSlot(i, fld, v) { ui.mr.slots[i][fld] = +v; }
 function mrSlotAdd() { const l = ui.mr.slots[ui.mr.slots.length - 1] || { d: 1, a: 1020, b: 1140 }; ui.mr.slots.push({ ...l, d: (l.d % 7) + 1 }); showManualRequest(); }
 function mrSlotDel(i) { ui.mr.slots.splice(i, 1); showManualRequest(); }
 function showManualRequest() {
-  const m = ui.mr, people = sortByName(state.employees.filter((e) => e.active));
+  const m = ui.mr, people = sortByName(state.employees.filter((e) => e.active)), mgrs = sortByName((state.managers || []).filter((x) => x.active !== false));
   const tSel = (v, on) => `<select onchange="${on}">${timeOptions().map((t) => `<option value="${t}" ${t === v ? 'selected' : ''}>${timeLabel(t)}</option>`).join('')}</select>`;
   const KINDS = [['turno', 'Vuole fare un certo turno (es. solo mattina, solo pranzo/pomeriggio)'], ['libero', 'Giorno libero (non può lavorare)'], ['impegno', 'Ha un impegno a una certa ora (deve finire prima)'], ['dalle', 'Può lavorare solo da una certa ora'], ['fisso', 'Impegni fissi ogni settimana (università, sport…)']];
   const margin = state.config.requestMargin ?? 30, after = state.config.requestAfter ?? 120;
   showModal(`<h3>✍️ Nuova richiesta a mano</h3>
     <div class="form">
-      <label class="f">Dipendente<select onchange="mrSet('emp',this.value)"><option value="">— scegli —</option>${people.map((e) => `<option value="${e.id}" ${String(e.id) === String(m.emp) ? 'selected' : ''}>${esc(T.fullName(e))}</option>`).join('')}</select></label>
+      <label class="f">Dipendente<select onchange="mrSet('emp',this.value)"><option value="">— scegli —</option>${[['Manager', mgrs], ['Crew e hospitality', people]].filter(([, l]) => l.length).map(([g, l]) => `<optgroup label="${g}">${l.map((e) => `<option value="${e.id}" ${String(e.id) === String(m.emp) ? 'selected' : ''}>${esc(T.fullName(e))}</option>`).join('')}</optgroup>`).join('')}</select></label>
       <label class="f">Cosa chiede<select onchange="mrSet('kind',this.value)">${KINDS.map(([k, t]) => `<option value="${k}" ${m.kind === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
       <div class="row"><label class="f">${m.kind === 'fisso' ? 'Dal' : 'Giorno'}<input type="date" value="${m.date}" onchange="mrSet('date',this.value)"></label>
         ${m.kind === 'fisso' ? `<label class="f">Fino al (vuoto = senza fine)<input type="date" value="${m.to}" onchange="mrSet('to',this.value)"></label>` : ''}
@@ -5129,8 +5129,8 @@ function showManualRequest() {
     <div class="actions"><button class="btn" onclick="closeModal()">Annulla</button><button class="btn" onclick="saveManualRequest(false)">Salva in attesa</button><button class="btn primary" onclick="saveManualRequest(true)">Salva e accetta…</button></div>`);
 }
 function saveManualRequest(accept) {
-  const m = ui.mr, e = empById(+m.emp);
-  if (!e) return alert('Scegli il dipendente.');
+  const m = ui.mr, e = personById(+m.emp);
+  if (!e) return alert('Scegli il dipendente o il manager.');
   if (!m.date) return alert('Indica il giorno.');
   const q = { id: newId(), manual: true, employeeId: e.id, day: T.toDay(m.date), kind: m.kind, note: String(m.note || '').trim().slice(0, 300), status: 'in attesa', createdAt: new Date().toISOString() };
   if (m.kind === 'impegno') { q.time = m.time; q.until = Math.max(0, m.time - (state.config.requestMargin ?? 30)); q.after = Math.min(1440, m.time + (state.config.requestAfter ?? 120)); }
