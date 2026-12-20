@@ -3,19 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pianificatore turni</title>
+<title>Edison · Programma orari</title>
 <link rel="manifest" href="app-manager.webmanifest">
 <meta name="theme-color" content="#1e5631">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Turni Manager">
+<meta name="apple-mobile-web-app-title" content="Edison Manager">
 <link rel="apple-touch-icon" href="icone/manager-180.png">
 <link rel="icon" href="icone/manager-192.png">
 <style>
   :root {
     --green: #1e5631; --green-soft: #d5eadb; --yellow: #ffc72c; --ink: #1d1d1f; --muted: #6b6b70;
     --line: #d9d9de; --bg: #f4f5f2; --err: #ffd3d6; --err-ink: #b3261e; --warn: #fff0c2; --warn-ink: #8a6100;
-    --ok: #dcf0e1; --rest: #1e40af; --brand: #1e5631;
+    --ok: #dcf0e1; --ok-ink: #1e5631; --rest: #1e40af; --brand: #1e5631;
     /* superfici e linee (tema chiaro); il tema scuro ridefinisce gli stessi nomi più sotto */
     --surface: #ffffff; --surface-2: #f7f8f6; --hover: #f3f4f1; --line-soft: #e8e9e5; --line-strong: #b9b9c0; --faint: #c8c8cc;
     --info-bg: #e8eefc; --info-ink: #1e40af; --ev-bg: #fff4d6; --ev-ink: #7a5200; --closed-bg: #e2e8f0; --closed-ink: #334155;
@@ -51,7 +51,7 @@
   .chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; font-weight: 600; font-size: 13px; }
   .chip.err { background: var(--err); color: var(--err-ink); }
   .chip.warn { background: var(--warn); color: var(--warn-ink); }
-  .chip.ok { background: var(--ok); color: var(--green); }
+  .chip.ok { background: var(--ok); color: var(--ok-ink); }
   .spacer { flex: 1; }
   .layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; align-items: start; }
   @media (max-width: 1100px) { .layout { grid-template-columns: 1fr; } }
@@ -65,7 +65,7 @@
   .grid tr.cov td { background: var(--surface-2); font-size: 12px; }
   .grid tr.cov .name { font-weight: 500; color: var(--muted); background: var(--surface-2); }
   .grid tr.cov .c { text-align: center; font-weight: 700; padding: 4px; }
-  .grid tr.cov .c.okc { color: var(--green); background: var(--ok); }
+  .grid tr.cov .c.okc { color: var(--ok-ink); background: var(--ok); }
   .grid tr.cov .c.bad { color: var(--err-ink); background: var(--err); }
   .grid tr.cov .c.soft { color: var(--warn-ink); background: var(--warn); }
   td.cell { min-width: 96px; height: 50px; text-align: center; cursor: pointer; font-variant-numeric: tabular-nums; font-size: 13px; }
@@ -108,7 +108,7 @@
   .form { display: grid; gap: 12px; }
   .form .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
   .form label.f { display: grid; gap: 4px; font-size: 12px; color: var(--muted); font-weight: 600; }
-  input[type=text], input[type=number], input[type=date], select { font: inherit; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); }
+  input[type=text], input[type=password], input[type=number], input[type=date], select { font: inherit; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); }
   input.bad { border-color: var(--err-ink); }
   .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; z-index: 20; padding: 20px; }
   .modal { background: var(--surface); border-radius: 14px; padding: 20px; width: min(560px, 100%); max-height: 90vh; overflow: auto; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
@@ -158,6 +158,8 @@
   #toast .bar button.go { background: var(--yellow); }
   .sync { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
   .sync button { background: rgba(255,255,255,.16); color: #fff; border: 0; border-radius: 8px; padding: 5px 10px; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .sync button.out { background: none; box-shadow: inset 0 0 0 1px rgba(255,255,255,.45); margin-left: 10px; }
+  .sync button.out:hover { background: rgba(255,255,255,.12); }
   .sync button.bad { background: #fde68a; color: #7c2d12; }
   .notice { padding: 8px 10px; border-radius: 8px; font-size: 13px; }
   .notice.err { background: var(--err); color: var(--err-ink); } .notice.info { background: var(--info-bg); color: var(--info-ink); } .notice.warn { background: var(--warn); color: var(--warn-ink); }
@@ -321,7 +323,7 @@
   /* ---- tabelle: la riga dei titoli resta visibile scorrendo ---- */
   .list thead th { position: sticky; top: 0; z-index: 2; box-shadow: inset 0 -1px 0 var(--line); }
   @media (min-width: 761px) {
-    /* su PC scorre la pagina e i titoli si fermano sotto la barra verde */
+    /* su PC scorre la pagina e i titoli si fermano sotto la barra in alto */
     .card:has(> table.list), .card > div:has(> table.list) { overflow: visible; }
     .list thead th { top: var(--hdr, 56px); }
     .card:has(> table.list) .list thead th:first-child { border-top-left-radius: 12px; }
@@ -335,7 +337,7 @@
     .list thead th:first-child { z-index: 3; background: var(--surface-2); box-shadow: inset -1px -1px 0 var(--line); }
     .list tr.group td:first-child { background: var(--green-soft); } .list tr.sel td:first-child { background: var(--err); }
   }
-  /* nelle finestre non c'è la barra verde: i titoli si fermano in cima al riquadro che scorre */
+  /* nelle finestre non c'è la barra in alto: i titoli si fermano in cima al riquadro che scorre */
   .modal .list thead th { top: 0; }
   .modal .list td:first-child, .modal .list th:first-child { position: static; box-shadow: none; }
   @media print { .list thead th { position: static; } }
@@ -403,8 +405,9 @@
   body.side nav button { text-align: left; padding: 9px 12px; display: flex; align-items: center; gap: 10px; width: 100%; }
   body.side nav .ic { display: inline-block; width: 20px; text-align: center; }
   body.side nav button .badge { margin-left: auto; }
-  body.side .sync { margin: auto 0 0; flex-direction: column; }
+  body.side .sync { margin: auto 0 0; padding-top: 16px; flex-direction: column; gap: 8px; }
   body.side .sync button { width: 100%; text-align: left; padding: 8px 12px; }
+  body.side .sync button.out { margin: 10px 0 0; text-align: center; }
   body.side main { margin-left: 220px; padding: 22px 28px 40px; }
   @media print { body.side main { margin-left: 0; padding: 0; } }
 
@@ -414,7 +417,26 @@
   nav .ic { display: inline-flex; align-items: center; opacity: .9; }
   nav button { display: inline-flex; align-items: center; gap: 7px; }
   header .brand { gap: 10px; }
-  header .brand .logo { width: 34px; height: 34px; border-radius: 10px; background: var(--yellow); color: var(--green); display: inline-flex; align-items: center; justify-content: center; flex: none; }
+  header .brand .logo { width: 34px; height: 34px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+  header .brand .logo img { width: 34px; height: 34px; display: block; }
+  header .brand .bt b.ed { color: var(--yellow); letter-spacing: 2.5px; font-weight: 600; }
+  /* tour dell'app */
+  .tourveil { position: fixed; inset: 0; z-index: 9998; }
+  .tourspot { position: fixed; z-index: 9999; border-radius: 12px; pointer-events: none; outline: 3px solid var(--yellow); box-shadow: 0 0 0 9999px rgba(0,0,0,.35); }
+  .tourbox { position: fixed; z-index: 10000; padding: 16px 18px; box-shadow: 0 10px 30px rgba(0,0,0,.3); }
+  .tourtop { display: flex; align-items: center; justify-content: space-between; min-height: 20px; }
+  .tournew { background: var(--yellow); color: var(--brand); border-radius: 999px; padding: 1px 10px; font-size: 11px; font-weight: 800; }
+  .tourbar { height: 4px; border-radius: 2px; background: var(--line); margin: 6px 0 12px; overflow: hidden; } .tourbar i { display: block; height: 100%; background: var(--green); }
+  .tourbox h3 { margin: 0 0 6px; font-size: 17px; } .tourtxt { font-size: 13.5px; line-height: 1.5; }
+  .touract { display: flex; align-items: center; gap: 10px; margin-top: 16px; } .touract .touresc { color: var(--muted); }
+  /* accesso: caselle una sotto l'altra, larghe uguali */
+  .login { display: grid; gap: 12px; max-width: 420px; }
+  .login input { width: 100%; padding: 10px 12px; }
+  .login .btn { width: 100%; padding: 10px 14px; justify-content: center; text-align: center; }
+  .modal .login { max-width: none; }
+  .edlogo { text-align: center; margin: 2px 0 14px; }
+  .edlogo img { width: 112px; height: auto; display: block; margin: 0 auto 4px; }
+  .edlogo b { display: block; color: var(--green); font-size: 24px; font-weight: 600; letter-spacing: 6px; margin-right: -6px; line-height: 1.2; }
   header .brand .bt { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
   header .brand .bt b { font-size: 17px; letter-spacing: .2px; }
   header .brand .bt small { font-size: 12px; font-weight: 600; color: #a9cdb5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -455,7 +477,7 @@
   .hcard .hrow.tight { padding: 5px 0; font-size: 13.5px; }
   .hcard .hrow .muted:last-child { margin-left: auto; }
   .hcard .hs { display: flex; align-items: center; gap: 8px; padding: 9px 0 0; font-size: 13.5px; }
-  .hcard .hs.warn { color: var(--warn-ink); } .hcard .hs.ok { color: var(--green); }
+  .hcard .hs.warn { color: var(--warn-ink); } .hcard .hs.ok { color: var(--ok-ink); }
   .hcard .hact { margin-top: 14px; display: flex; gap: 8px; flex-wrap: wrap; }
   .notes .notes-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 10px; }
   .notes textarea { display: block; width: 100%; min-height: 120px; max-height: 420px; field-sizing: content; resize: vertical; border: 1px solid transparent; border-radius: 10px; padding: 10px 14px;
@@ -549,7 +571,7 @@
 </head>
 <body>
 <header>
-  <div class="brand" id="brand">🗓 Orari</div>
+  <div class="brand" id="brand">Edison</div>
   <nav id="nav"></nav>
   <div id="sync" class="sync"></div>
 </header>
@@ -557,21 +579,21 @@
 <div id="modal"></div>
 <div id="toast" class="no-print"></div>
 
-<script src="icone.js?v=202612171532"></script>
-<script src="turni-storico.js?v=202612171532"></script>
-<script src="turni-core.js?v=202612171532"></script>
-<script src="turni-manager.js?v=202612171532"></script>
-<script src="turni-vlh.js?v=202612171532"></script>
+<script src="icone.js?v=202612210015"></script>
+<script src="turni-storico.js?v=202612210015"></script>
+<script src="turni-core.js?v=202612210015"></script>
+<script src="turni-manager.js?v=202612210015"></script>
+<script src="turni-vlh.js?v=202612210015"></script>
 <!-- file con i dati reali del personale: esiste solo sul computer del manager, online non c'è (e l'app parte vuota) -->
 <script src="privato/turni-privato.js" onerror="this.remove()"></script>
-<script src="turni-data.js?v=202612171532"></script>
-<script src="turni-cloud-config.js?v=202612171532"></script>
-<script src="turni-cloud.js?v=202612171532"></script>
-<script src="turni-cripto.js?v=202612171532"></script>
-<script src="riepilogo.js?v=202612171532"></script>
-<script src="importa-personale.js?v=202612171532"></script>
-<script src="turni-sb.js?v=202612171532"></script>
-<script src="lineare-ufficiale.js?v=202612171532"></script>
+<script src="turni-data.js?v=202612210015"></script>
+<script src="turni-cloud-config.js?v=202612210015"></script>
+<script src="turni-cloud.js?v=202612210015"></script>
+<script src="turni-cripto.js?v=202612210015"></script>
+<script src="riepilogo.js?v=202612210015"></script>
+<script src="importa-personale.js?v=202612210015"></script>
+<script src="turni-sb.js?v=202612210015"></script>
+<script src="lineare-ufficiale.js?v=202612210015"></script>
 <script>
 'use strict';
 const T = window.Turni;
@@ -589,7 +611,7 @@ const PAGE = {
   giornaliero: ['Giornaliero', 'Il lineare del giorno, con previsione e coperture'],
   vlh: ['VLH', 'Le posizioni da aprire ora per ora'],
   previsioni: ['Previsioni', 'Vendite, clienti e ore di lavoro previste · eventi e chiusure'],
-  richieste: ['Richieste', 'Le richieste del personale dall\'app Turni'],
+  richieste: ['Richieste', 'Le richieste del personale dall\'app Edison'],
   personale: ['Persone', 'Chi lavora nel locale: ore, formazione, aperture, doppi e assenze'],
   regole: ['Impostazioni', 'Regole di crew e hospitality, orari e postazioni del locale, regole dei manager'],
 };
@@ -616,7 +638,7 @@ const timeLabel = (t) => (t === 1440 ? '24:00' : t > 1440 ? `${T.fmtTime(t)} (no
 let storageOk = true;
 let state = loadState();
 const ui = { view: 'home', ws: T.mondayOf(T.todayDay()), day: T.todayDay(), type: 'CREW', deleteMode: false, selected: new Set(), draft: null };
-// Aperta dall'app "Turni" (sezione Manager, ?s = locale) o installata: finché non si entra con la password
+// Aperta dall'app Edison (sezione Manager, ?s = locale) o installata: finché non si entra con la password
 // dei manager non si vede niente (né menu né dati), solo la schermata di accesso, che non si può chiudere.
 const APP_STORE = new URLSearchParams(location.search).get('s');
 const APP_MODE = !!APP_STORE || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
@@ -735,10 +757,10 @@ if (COMPACT) { ui.view = 'giornaliero'; try { ui.showAll = localStorage.getItem(
 function setShowAll(v) { ui.showAll = v; try { localStorage.setItem('turni-tutto', v ? '1' : '0'); } catch (e) { /* niente */ } if (!v && !COMPACT_VIEWS.includes(ui.view)) ui.view = 'giornaliero'; render(); window.scrollTo(0, 0); }
 function renderBrand() {
   const n = (state.config && state.config.storeName) || '';
-  document.getElementById('brand').innerHTML = `<span class="logo">${icon('turni', 20)}</span><span class="bt"><b>Orari</b>${n ? `<small>${esc(n)}</small>` : ''}</span>`;
-  document.title = n ? `Orari · ${n}` : 'Pianificatore turni';
+  document.getElementById('brand').innerHTML = `<span class="logo"><img src="icone/edison.svg" alt=""></span><span class="bt"><b class="ed">EDISON</b>${n ? `<small>${esc(n)}</small>` : ''}</span>`;
+  document.title = n ? `Edison · ${n}` : 'Edison · Programma orari';
 }
-// altezza reale della barra verde (su telefono è più alta): i titoli delle tabelle si fermano subito sotto
+// altezza reale della barra in alto (su telefono è più alta): i titoli delle tabelle si fermano subito sotto
 function setHeaderHeight() { document.documentElement.style.setProperty('--hdr', (document.body.classList.contains('side') ? 0 : document.querySelector('header').offsetHeight) + 'px'); }
 window.addEventListener('resize', () => { if (document.body.classList.contains('side') !== sideOn()) render(); else setHeaderHeight(); });
 /** Menu "⋯ Altro": voci [testo, azione, rossa?]. Si chiude da solo quando scegli una voce o clicchi fuori. */
@@ -1687,8 +1709,8 @@ async function runGenerate(fromScratch, withMgr = false) {
   save(); render();
   const notes = best.sc.err ? res.notes : [];
   const mgrLine = !mgr ? '' : mgr.kept ? '<p><b>Manager</b>: turni già presenti, lasciati come sono.</p>'
-    : `<p><b>Manager</b>: creati <b>${mgr.n}</b> turni · <b style="color:${mgr.err ? 'var(--err-ink)' : 'var(--green)'}">${mgr.err} errori</b> · ${mgr.warn} avvisi${mgr.err ? ' (li trovi nella vista Manager)' : ''}.</p>`;
-  showModal(`<h3>Generazione completata</h3>${mgrLine}<p>${mgr ? '<b>Crew e hospitality</b>: aggiunti' : 'Aggiunti'} <b>${res.added.length}</b> turni · <b style="color:${best.sc.err ? 'var(--err-ink)' : 'var(--green)'}">${best.sc.err} errori</b> · ${best.sc.warn} avvisi.</p>
+    : `<p><b>Manager</b>: creati <b>${mgr.n}</b> turni · <b style="color:${mgr.err ? 'var(--err-ink)' : 'var(--ok-ink)'}">${mgr.err} errori</b> · ${mgr.warn} avvisi${mgr.err ? ' (li trovi nella vista Manager)' : ''}.</p>`;
+  showModal(`<h3>Generazione completata</h3>${mgrLine}<p>${mgr ? '<b>Crew e hospitality</b>: aggiunti' : 'Aggiunti'} <b>${res.added.length}</b> turni · <b style="color:${best.sc.err ? 'var(--err-ink)' : 'var(--ok-ink)'}">${best.sc.err} errori</b> · ${best.sc.warn} avvisi.</p>
     ${notes.length ? `<ul>${notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul><p class="small muted">Prova <b>🛠 Risolvi problemi</b>: cerca altre soluzioni e ti spiega cosa non si può sistemare.</p>` : '<p>✅ Tutte le coperture e le ore sono state assegnate.</p>'}
     <div class="actions"><button class="btn primary" onclick="closeModal()">OK</button></div>`);
 }
@@ -1756,7 +1778,7 @@ function solveWeek() {
     showModal(`
       <h3>🛠 Risolvi problemi · ${T.weekLabel(ws)}</h3>
       <p>Adesso: <b style="color:var(--err-ink)">${before.err} errori</b> · ${before.warn} avvisi<br>
-      Soluzione migliore trovata: <b style="color:${best.res.err ? 'var(--err-ink)' : 'var(--green)'}">${best.res.err} errori</b> · ${best.res.warn} avvisi
+      Soluzione migliore trovata: <b style="color:${best.res.err ? 'var(--err-ink)' : 'var(--ok-ink)'}">${best.res.err} errori</b> · ${best.res.warn} avvisi
       <span class="muted small">(${best.how}, ${changed} turni)</span></p>
       ${better ? '' : '<div class="notice warn">Non ho trovato niente di meglio della settimana attuale.</div>'}
       ${left.length ? `<p><b>Cosa resta e perché</b> (non si può sistemare da solo con le regole attuali):</p>
@@ -1950,7 +1972,7 @@ function genMgr() {
   state.mgrShifts = (state.mgrShifts || []).filter((x) => x.day < ws || x.day > ws + 6).concat(r.shifts.map((x) => ({ ...x, id: newId() })));
   save(); render();
   const e = r.problems.filter((p) => p.sev === 'ERROR').length;
-  showModal(`<h3>Turni manager creati</h3><p><b style="color:${e ? 'var(--err-ink)' : 'var(--green)'}">${e} errori</b> · ${r.problems.length - e} avvisi.${e ? ' Li trovi a destra: si sistemano cliccando la casella o rigenerando (ogni volta prova combinazioni nuove).' : ''}</p><div class="actions"><button class="btn primary" onclick="closeModal()">OK</button></div>`);
+  showModal(`<h3>Turni manager creati</h3><p><b style="color:${e ? 'var(--err-ink)' : 'var(--ok-ink)'}">${e} errori</b> · ${r.problems.length - e} avvisi.${e ? ' Li trovi a destra: si sistemano cliccando la casella o rigenerando (ogni volta prova combinazioni nuove).' : ''}</p><div class="actions"><button class="btn primary" onclick="closeModal()">OK</button></div>`);
 }
 /** Risolvi problemi dei manager: prova più varianti dei turni manager della settimana e propone la migliore. */
 function solveMgrWeek() {
@@ -1972,8 +1994,8 @@ function solveMgrWeek() {
     const better = best.sc.score < before.score, left = best.sc.probs.filter((p) => p.sev === 'ERROR');
     showModal(`
       <h3>🛠 Risolvi problemi manager · ${T.weekLabel(ws)}</h3>
-      <p>Adesso: <b style="color:${before.err ? 'var(--err-ink)' : 'var(--green)'}">${before.err} errori</b> · ${before.warn} avvisi<br>
-      Soluzione migliore trovata: <b style="color:${best.sc.err ? 'var(--err-ink)' : 'var(--green)'}">${best.sc.err} errori</b> · ${best.sc.warn} avvisi
+      <p>Adesso: <b style="color:${before.err ? 'var(--err-ink)' : 'var(--ok-ink)'}">${before.err} errori</b> · ${before.warn} avvisi<br>
+      Soluzione migliore trovata: <b style="color:${best.sc.err ? 'var(--err-ink)' : 'var(--ok-ink)'}">${best.sc.err} errori</b> · ${best.sc.warn} avvisi
       <span class="muted small">(turni manager rifatti, ${best.shifts.length} turni)</span></p>
       ${better ? '' : '<div class="notice warn">Non ho trovato niente di meglio della settimana attuale.</div>'}
       ${left.length ? `<p><b>Cosa resta</b> (non si può sistemare da solo con le regole attuali: controlla riposi, ferie e regole dei manager nello Store):</p>
@@ -3471,8 +3493,14 @@ function setDoubleMax(id, v) { const e = empById(id); if (v) e.doubleMax = v; el
 // Tipi scelti qui. 104 e Congedo si segnano giorno per giorno dalla finestra del turno (dayAbsBox);
 // "Locale chiuso" lo mette l'app da sola con gli eventi di chiusura.
 const FERIE_TIPI = ['FERIE', 'MALATTIA', 'INFORTUNIO', 'ASSENTE'];
+/** Una riga dell'elenco di Ferie e malattie. */
+const absRow = (a) => { const e = empById(a.employeeId) || mgrById(a.employeeId); return `<tr><td><b>${e ? esc(T.fullName(e)) : '?'}</b></td><td><span class="pill" style="background:${T.absenceInfo(a.type).color};color:${T.absenceInfo(a.type).ink}">${T.absenceInfo(a.type).label}</span></td>
+      <td>${a.from === a.to ? 'il ' + T.itDate(a.from) : `dal ${T.itDate(a.from)} al ${T.itDate(a.to)}`}</td><td class="muted">${esc(a.note || '')}</td>
+      <td style="text-align:right"><button class="link" style="color:var(--err-ink)" onclick="deleteAbsence(${a.id})">Elimina</button></td></tr>`; };
 function renderFerie() {
-  const list = [...state.absences].sort((a, b) => b.from - a.from);
+  // finite da più di una settimana: in fondo, nella parte "Passate" (chiusa); restano nello storico per le ore delle settimane passate
+  const limite = T.todayDay() - 7, all = [...state.absences].sort((a, b) => b.from - a.from);
+  const list = all.filter((a) => a.to >= limite).sort((a, b) => a.from - b.from), passate = all.filter((a) => a.to < limite);
   const today = T.toIso(T.todayDay());
   return `
   <h2>Ferie e malattie ${ib('ferie')}</h2>
@@ -3487,10 +3515,10 @@ function renderFerie() {
     </div><div id="a-error" class="notice err" style="display:none"></div></div>
   </div>
   <div class="card"><table class="list"><thead><tr><th>Dipendente</th><th>Tipo</th><th>Periodo</th><th>Note</th><th></th></tr></thead><tbody>
-    ${list.map((a) => { const e = empById(a.employeeId) || mgrById(a.employeeId); return `<tr><td><b>${e ? esc(T.fullName(e)) : '?'}</b></td><td><span class="pill" style="background:${T.absenceInfo(a.type).color};color:${T.absenceInfo(a.type).ink}">${T.absenceInfo(a.type).label}</span></td>
-      <td>${a.from === a.to ? 'il ' + T.itDate(a.from) : `dal ${T.itDate(a.from)} al ${T.itDate(a.to)}`}</td><td class="muted">${esc(a.note || '')}</td>
-      <td style="text-align:right"><button class="link" style="color:var(--err-ink)" onclick="deleteAbsence(${a.id})">Elimina</button></td></tr>`; }).join('') || '<tr><td colspan="5" class="muted">Nessuna ferie inserita.</td></tr>'}
-  </tbody></table></div>`;
+    ${list.map(absRow).join('') || '<tr><td colspan="5" class="muted">Nessuna assenza in corso o in arrivo.</td></tr>'}
+  </tbody></table></div>
+  ${passate.length ? `<details class="card" style="margin-top:12px;padding:10px 14px"><summary style="cursor:pointer;font-weight:700">Passate (${passate.length}) <span class="muted small" style="font-weight:400">finite da più di una settimana</span></summary>
+    <table class="list" style="margin-top:8px"><tbody>${passate.map(absRow).join('')}</tbody></table></details>` : ''}`;
 }
 // Ferie: vanno da lunedì a domenica, quindi "Al" diventa la domenica della settimana di "Dal" (si può sempre cambiare a mano)
 function absAutoEnd() {
@@ -3864,48 +3892,79 @@ function doImportStaff() {
 const tq = (sel) => document.querySelector(sel);
 const tBtn = (txt) => [...document.querySelectorAll('#app button, #app label.btn')].find((b) => b.textContent.includes(txt));
 const tNav = (k) => tq(`#nav button[onclick="go('${k}')"]`);
+const tW = (id) => tq(`#app .homegrid .witem[data-w="${id}"]`);
+const tH3 = (txt) => { const h = [...document.querySelectorAll('#app h3')].find((x) => x.textContent.includes(txt)); return h && (h.closest('.card') || h); };
+// v = pagina · pre = cosa preparare prima (scheda giusta) · el = parte da evidenziare · n = funzione nuova (etichetta "Novità")
 const TOUR = [
-  { v: 'home', el: () => tq('#app .homegrid > .card'), t: 'Home', x: 'Qui vedi subito come sono messe questa settimana e la prossima: turni fatti, errori da sistemare, richieste da decidere e previsioni.' },
+  { v: 'home', el: () => tW('settimana') || tq('#app .homegrid .witem'), t: 'Home', x: 'Qui vedi subito come sono messe questa settimana e la prossima: turni fatti, errori da sistemare, pubblicazione. In alto compaiono gli <b>avvisi</b>, per esempio se mancano dati di SmartBusiness o le recensioni di ieri.' },
+  { v: 'home', n: 1, el: () => tBtn('Personalizza'), t: 'Home su misura', x: 'Scegli quali riquadri vedere e trascinali nell\'ordine che preferisci: copertura di oggi, chi apre domani, vendite, scontrino medio, appunti… La scelta vale solo per il dispositivo che stai usando.' },
+  { v: 'home', n: 1, el: () => tW('csat') || tBtn('Personalizza'), t: 'Recensioni dei clienti', x: 'La soddisfazione dei clienti di ieri, del mese e dell\'anno. La mattina premi <b>Leggi le recensioni</b>, poi <b>Copia testo mail</b>: la tabella della mail CSAT è già pronta.' },
+  { v: 'home', n: 1, el: () => tW('messaggi') || tBtn('Personalizza'), t: 'Messaggio al personale', x: 'Scrivi un avviso e scegli a chi mandarlo: crew, hospitality, manager o tutti. Lo leggono in cima ai loro turni, nell\'app.' },
   { v: 'personale', el: () => tq('#app .toolbar'), t: 'Persone', x: 'Il personale: ore di contratto, riposi fissi, date di inizio e fine. Con <b>Carica da Excel</b> si inseriscono tutti insieme dagli orari di qualche settimana.' },
-  { v: 'formazione', el: () => tq('#app table.list'), t: 'Formazione', x: 'Spunta le postazioni in cui ognuno è formato: il generatore mette le persone solo dove sanno lavorare.' },
+  { v: 'formazione', el: () => tq('#app table.list'), t: 'Formazione', x: 'Spunta le postazioni in cui ognuno è formato: il generatore mette le persone solo dove sanno lavorare. Qui programmi anche gli <b>affiancamenti</b> di chi impara ad aprire o a chiudere.' },
   { v: 'aperture', el: () => tq('#app table.list'), t: 'Aperture e chiusure', x: 'Segna chi può aprire e chiudere ogni postazione: le squadre di apertura e chiusura si fanno solo con queste persone.' },
-  { v: 'previsioni', el: () => tBtn('Carica i file SmartBusiness') || tq('#app table.list'), t: 'Previsioni', x: 'Clienti, vendite e <b>ore totali</b> di ogni giorno: scrivili a mano oppure carica i report di SmartBusiness (la ⓘ accanto spiega come scaricarli). Le ore totali dicono al generatore quante ore di crew usare.' },
+  { v: 'ferie', el: () => tq('#app .card.section'), t: 'Ferie e assenze', x: 'Ferie, malattie e infortuni, anche dei manager (104 e congedi si segnano in Turni, dalla casella del giorno). In quei giorni il generatore non usa la persona e le ore della settimana calano da sole.' },
+  { v: 'previsioni', n: 1, el: () => tBtn('Scarica da SmartBusiness') || tBtn('Dati SmartBusiness aggiornati') || tBtn('Carica i file SmartBusiness'), t: 'Dati da SmartBusiness', x: 'I report arrivano nell\'app con un pulsante da mettere nei preferiti di Chrome: la prima volta c\'è la spiegazione passo per passo. Propone solo i giorni che mancano, poi clienti e vendite previsti si calcolano da soli.' },
+  { v: 'previsioni', el: () => tq('#app table.list'), t: 'Previsioni', x: 'Clienti, vendite e <b>ore totali</b> di ogni giorno. Puoi correggere tutto a mano: il tuo numero resta. Le ore totali dicono al generatore quante ore usare.' },
+  { v: 'previsioni', n: 1, el: () => tH3('Eventi e chiusure'), t: 'Eventi e chiusure', x: 'Segna chiusure, orari diversi (per esempio la vigilia) ed eventi in zona: previsioni, ore e turni di quei giorni si adattano da soli.' },
   { v: 'vlh', el: () => tq('#app .vlhsheet') || tBtn('Carica i file VLH'), t: 'VLH', x: 'Le postazioni da aprire ora per ora secondo i clienti previsti. Si caricano i file VLH del locale (uno per giorno) e il generatore crea i turni per coprirle.' },
-  { v: 'turni', el: () => tBtn('Genera turni'), t: 'Genera turni', x: 'Prepara la settimana: prima i manager, poi crew e hospitality, rispettando contratti, riposi, richieste accettate e regole del locale.' },
-  { v: 'turni', el: () => tq('#app table.grid') || tq('#app .card'), t: 'La settimana', x: 'Ogni riga è una persona, ogni colonna un giorno: clicca una casella per cambiare o aggiungere un turno. I controlli segnalano errori (rosso) e avvisi (giallo); <b>Risolvi problemi</b> prova a sistemarli da solo.' },
-  { v: 'giornaliero', el: () => tq('#app .toolbar'), t: 'Lineare del giorno', x: 'Il giorno ora per ora. Con <b>Modifica trascinando</b> sposti e allunghi i turni con il mouse. Da qui si stampa.' },
-  { v: 'richieste', el: () => tq('#app .card') || tq('#app'), t: 'Richieste e app del personale', x: 'Le richieste dei dipendenti da accettare o rifiutare: quelle accettate il generatore le rispetta sempre. Qui crei gli accessi all\'app del personale e pubblichi la settimana.' },
-  { v: 'store', el: () => tNav('regole') || tq('#app'), t: 'Impostazioni', x: '<b>Regole</b>: fasce di copertura, picchi e squadre. <b>Store</b>: orari, postazioni, regole del locale e dei manager (delivery, Carpigiani).' },
-  { v: 'home', el: () => tq('#nav .tourbtn'), t: 'Fine', x: 'Il tour si può rivedere quando vuoi da qui. Buon lavoro!' },
+  { v: 'turni', pre: () => { ui.type = 'CREW'; ui.checks = false; }, el: () => tBtn('Genera turni'), t: 'Genera turni', x: 'Prepara la settimana: prima i manager, poi crew e hospitality, rispettando contratti, riposi, richieste accettate e regole del locale. Se manca qualcosa (VLH, previsioni, formazioni) ti avvisa prima.' },
+  { v: 'turni', pre: () => { ui.type = 'CREW'; ui.checks = false; }, el: () => tq('#app table.grid') || tq('#app .card'), t: 'La settimana', x: 'In alto vedi la copertura di ogni fascia. Sotto, ogni riga è una persona e ogni colonna un giorno: clicca una casella per cambiare o aggiungere un turno. Rosso = errore, giallo = avviso.' },
+  { v: 'turni', pre: () => { ui.type = 'CREW'; ui.checks = false; }, el: () => tq('#app .chipbtn'), t: 'Controlli', x: 'Clicca qui per aprire l\'elenco di errori e avvisi. <b>Risolvi problemi</b>, lì accanto, prova a sistemare gli errori da solo.' },
+  { v: 'turni', n: 1, pre: () => { ui.type = 'MANAGER'; ui.checks = false; }, el: () => tH3('Rotazione dei manager') || tq('#app .toolbar'), t: 'Manager a rotazione', x: 'I manager hanno la loro scheda. Aperture, centrali e cene girano nella settimana e nel mese: la tabella <b>Rotazione</b> mostra quante ne ha fatte ognuno e chi è da bilanciare.' },
+  { v: 'turni', pre: () => { ui.type = 'CREW'; ui.checks = false; }, el: () => tBtn('Pubblica settimana') || tq('#app .toolbar'), t: 'Pubblica la settimana', x: 'Con <b>Pubblica settimana</b> ognuno vede i suoi turni nell\'app. Se poi cambi qualcosa, l\'app ti ricorda di ripubblicare; con <b>Togli dall\'app</b> la settimana sparisce dai telefoni.' },
+  { v: 'turni', n: 1, pre: () => { ui.type = 'CREW'; ui.checks = false; }, el: () => tq('#app details.more'), t: 'Stampa, PDF ed Excel', x: 'In <b>Altro → Riepilogo</b> trovi gli orari pronti da stampare, un foglio per pagina, con il <b>Controllo ore</b>. Da qui puoi anche svuotare la settimana.' },
+  { v: 'giornaliero', el: () => tq('#app .toolbar'), t: 'Lineare del giorno', x: 'Il giorno ora per ora. Con <b>Modifica trascinando</b> sposti e allunghi i turni con il mouse o con il dito. <b>Stampa</b> prepara il foglio del giorno.' },
+  { v: 'richieste', pre: () => { ui.reqTab = 'pend'; }, el: () => tBtn('Richiesta a mano') || tq('#app .toolbar') || tq('#app .card'), n: 1, t: 'Richieste', x: 'Qui arrivano le richieste dall\'app: accetti, modifichi o rifiuti. Quelle dette a voce le inserisci tu con <b>Richiesta a mano</b>, anche per i manager. Le accettate il generatore le rispetta sempre.' },
+  { v: 'richieste', pre: () => { ui.reqTab = 'app'; }, el: () => tq('#app .ptabs'), t: 'App del personale', x: 'In <b>App e accessi</b> crei nome utente e password di ognuno e li invii. I dipendenti vedono turni e messaggi e mandano le richieste dal telefono.' },
+  { v: 'store', el: () => tq('#app .ptabs') || tNav('regole'), t: 'Impostazioni', x: '<b>Regole</b>: fasce di copertura, picchi, squadre e durate dei turni. <b>Store</b>: orari, postazioni e regole dei manager (delivery, Carpigiani).' },
+  { v: 'home', el: () => tq('#nav .tourbtn'), t: 'Fine', x: 'Il tour si può rivedere quando vuoi da qui. Per ogni dubbio, la <b>ⓘ</b> accanto ai titoli apre la spiegazione. Buon lavoro!' },
 ];
-function startTour(i = 0) { closeModal(); ui.tour = i; showTour(); }
-function endTour() { ui.tour = null; const o = document.getElementById('tour'); if (o) o.remove(); if (!state.config.tourDone) { state.config.tourDone = true; save(); } render(); }
+function startTour(i = 0) { closeModal(); if (ui.tourBack == null) ui.tourBack = { type: ui.type, reqTab: ui.reqTab, checks: ui.checks }; ui.tour = i; showTour(); }
+function endTour() {
+  ui.tour = null; const o = document.getElementById('tour'); if (o) o.remove();
+  if (ui.tourBack) { Object.assign(ui, ui.tourBack); ui.tourBack = null; } // schede com'erano prima del tour
+  if (!state.config.tourDone) { state.config.tourDone = true; save(); } render();
+}
+function tourGo(d) { const n = ui.tour + d; if (n >= TOUR.length) return endTour(); ui.tour = Math.max(0, n); showTour(); }
 function showTour() {
   const n = ui.tour; if (n == null) return;
-  const st = TOUR[n];
-  if (ui.view !== st.v) go(st.v);
-  let o = document.getElementById('tour'); if (o) o.remove();
+  const st = TOUR[n], last = n === TOUR.length - 1;
+  if (st.pre) st.pre();
+  if (st.pre || ui.view !== st.v) go(st.v);
+  const old = document.getElementById('tour'); if (old) old.remove();
   setTimeout(() => {
-    const el = st.el();
-    if (el) el.scrollIntoView({ block: 'center', behavior: 'instant' });
+    if (ui.tour !== n) return;
+    const el = st.el(), W = window.innerWidth, H = window.innerHeight;
+    if (el) el.scrollIntoView({ block: el.getBoundingClientRect().height > H * 0.5 ? 'start' : 'center', behavior: 'instant' });
     setTimeout(() => {
-      const r = el ? el.getBoundingClientRect() : { top: window.innerHeight / 2 - 40, left: window.innerWidth / 2 - 160, width: 320, height: 80 };
-      const pad = 6, top = Math.max(4, r.top - pad), left = Math.max(4, r.left - pad), w = Math.min(window.innerWidth - 8, r.width + pad * 2), h = Math.min(window.innerHeight - 8, r.height + pad * 2);
-      const tw = Math.min(340, window.innerWidth - 24), big = h > window.innerHeight * 0.5;
-      const below = top + h + 200 < window.innerHeight, above = top > 210;
-      // parte evidenziata grande: il fumetto sta in basso a destra (non la copre), altrimenti sotto o sopra
-      const tl = big || (!below && !above) ? window.innerWidth - tw - 16 : Math.min(Math.max(12, left), window.innerWidth - tw - 12);
-      const tt = big || (!below && !above) ? window.innerHeight - 220 : below ? top + h + 10 : top - 10 - 190;
-      o = document.createElement('div'); o.id = 'tour';
-      const dim = (css) => `<div style="position:fixed;${css};background:rgba(0,0,0,.3);z-index:9998"></div>`;
-      o.innerHTML = dim(`top:0;left:0;right:0;height:${top}px`) + dim(`top:${top + h}px;left:0;right:0;bottom:0`) + dim(`top:${top}px;left:0;width:${left}px;height:${h}px`) + dim(`top:${top}px;left:${left + w}px;right:0;height:${h}px`)
-        + `<div style="position:fixed;top:${top}px;left:${left}px;width:${w}px;height:${h}px;z-index:9998"></div>
-        <div style="position:fixed;top:${top}px;left:${left}px;width:${w}px;height:${h}px;border-radius:12px;z-index:9999;pointer-events:none;outline:3px solid #ffbc0d"></div>
-        <div class="card" style="position:fixed;top:${tt}px;left:${tl}px;width:${tw}px;z-index:10000;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.3)">
-          <div class="small muted">${n + 1} di ${TOUR.length}</div><h3 style="margin:2px 0 6px">${st.t}</h3><div class="small" style="line-height:1.45">${st.x}</div>
-          <div class="actions" style="margin-top:10px;justify-content:space-between"><button class="link" onclick="endTour()">Esci</button>
-            <span>${n ? `<button class="btn" onclick="ui.tour--;showTour()">‹ Indietro</button> ` : ''}<button class="btn primary" onclick="${n === TOUR.length - 1 ? 'endTour()' : 'ui.tour++;showTour()'}">${n === TOUR.length - 1 ? 'Fine' : 'Avanti ›'}</button></span></div></div>`;
+      if (ui.tour !== n) return;
+      const prev = document.getElementById('tour'); if (prev) prev.remove();
+      const pad = 6, gap = 14, m = 12, tw = Math.min(380, W - m * 2);
+      const o = document.createElement('div'); o.id = 'tour';
+      o.innerHTML = `<div class="tourbox card" role="dialog" aria-label="Tour dell'app" style="width:${tw}px">
+          <div class="tourtop"><span class="small muted">Passo ${n + 1} di ${TOUR.length}</span>${st.n ? '<span class="tournew">Novità</span>' : ''}</div>
+          <div class="tourbar"><i style="width:${Math.round((n + 1) / TOUR.length * 100)}%"></i></div>
+          <h3>${st.t}</h3><div class="tourtxt">${st.x}</div>
+          <div class="touract">${last ? '' : '<button class="btn touresc" onclick="endTour()">Esci</button>'}<span class="spacer"></span>${n ? '<button class="btn" onclick="tourGo(-1)">‹ Indietro</button>' : ''}<button class="btn primary" onclick="tourGo(1)">${last ? 'Fine' : 'Avanti ›'}</button></div></div>`;
       document.body.appendChild(o);
+      const box = o.firstElementChild, bh = box.offsetHeight;
+      const r = el ? el.getBoundingClientRect() : { top: H / 2 - 40, left: W / 2 - 160, right: W / 2 + 160, bottom: H / 2 + 40 };
+      // riquadro sempre dentro lo schermo; le parti lunghe (tabelle) si evidenziano solo in alto, così il fumetto non le copre
+      const top = Math.max(4, r.top - pad), left = Math.max(4, r.left - pad), right = Math.min(W - 4, r.right + pad);
+      let bottom = Math.min(H - 4, r.bottom + pad);
+      const maxB = H - bh - gap - m;
+      const sideR = W - right > tw + gap + m, sideL = left > tw + gap + m, above = top > bh + gap + m;
+      if (bottom > maxB && !sideR && !sideL && !above) bottom = Math.max(top + 60, maxB);
+      const h = bottom - top, w = right - left;
+      const cx = Math.min(Math.max(m, left), W - tw - m), cy = Math.min(Math.max(m, top), H - bh - m);
+      const [bx, by] = bottom <= maxB ? [cx, bottom + gap] : above ? [cx, top - gap - bh] : sideR ? [right + gap, cy] : sideL ? [left - gap - tw, cy] : [W - tw - m, H - bh - m];
+      box.style.left = bx + 'px'; box.style.top = by + 'px';
+      const spot = document.createElement('div'); spot.className = 'tourspot';
+      spot.style.cssText = `top:${top}px;left:${left}px;width:${w}px;height:${h}px`;
+      const veil = document.createElement('div'); veil.className = 'tourveil'; // ferma i clic sulla pagina durante il tour
+      o.prepend(veil, spot);
+      box.querySelector('.primary').focus({ preventScroll: true });
     }, 120);
   }, 60);
 }
@@ -4088,7 +4147,7 @@ function renderSync() {
   const back = APP_MODE && storeCode() ? `<button onclick="location.href='richieste.html?s=' + encodeURIComponent(storeCode())" title="Torna all'app dei dipendenti">← Dipendenti</button>` : '';
   if (!TurniCloud.loggedIn()) { el.innerHTML = back; return; }
   const t = TurniCloud.PROVA ? '🧪 Prova: non si salva online' : { ok: '☁️ Salvato online', saving: '⏳ Salvataggio…', offline: '⚠️ Offline: salvo appena torna la rete', error: '⚠️ Non salvato online', conflict: '⚠️ Scegli quali dati tenere' }[sync.status] || '☁️ Online';
-  el.innerHTML = `${back}<button class="${/offline|error|conflict/.test(sync.status) ? 'bad' : ''}" onclick="go('regole')" title="${esc(sync.msg || 'Salvataggio online')}">${t}</button><button onclick="cloudLogout()" title="Esci dall'area manager su questo dispositivo">Esci</button>`;
+  el.innerHTML = `${back}<button class="${/offline|error|conflict/.test(sync.status) ? 'bad' : ''}" onclick="go('regole')" title="${esc(sync.msg || 'Salvataggio online')}">${t}</button><button class="out" onclick="cloudLogout()" title="Esci dall'area manager su questo dispositivo">Esci</button>`;
 }
 function cloudTouch() {
   if (!TurniCloud.loggedIn()) return;
@@ -4154,10 +4213,10 @@ const showUser = (email) => (email || '').endsWith(USER_DOMAIN) ? email.slice(0,
 function cloudLoginFields(msg) {
   const s = TurniCloud.session();
   return `${msg ? `<div class="notice warn">${esc(msg)}</div>` : ''}
-    <div class="form"><div class="row">
+    <div class="form"><div class="login">
       <label class="f">Nome utente o email<input type="text" id="cl-email" autocomplete="username" autocapitalize="none" spellcheck="false" value="${esc(showUser(s && s.email))}"></label>
       <label class="f">Password<input type="password" id="cl-pw" autocomplete="current-password" onkeydown="if(event.key==='Enter')cloudLogin()"></label>
-      <button class="btn primary" id="cl-btn" style="align-self:end" onclick="cloudLogin()">Accedi</button>
+      <button class="btn primary" id="cl-btn" onclick="cloudLogin()">Accedi</button>
     </div><div id="cl-err" class="notice err" style="display:none"></div></div>
     <p class="small muted" style="margin:10px 0 0">Nuovo locale? <button class="link" onclick="askSignUp()">Crea il tuo locale</button> (serve un codice invito).</p>`;
 }
@@ -4195,19 +4254,20 @@ async function doSignUp() {
 }
 /** Schermata di accesso dei manager (al posto dell'app, finché non si entra). */
 function renderGate() {
-  document.getElementById('brand').textContent = '🗓 Turni · Area manager';
+  document.getElementById('brand').innerHTML = ''; // il logo è già nella scheda di accesso
   document.getElementById('nav').innerHTML = ''; renderSync();
   const back = APP_STORE ? `<p style="margin:14px 0 0;text-align:center"><a href="richieste.html?s=${encodeURIComponent(APP_STORE)}" style="color:var(--green);font-weight:600">← Sono un dipendente</a></p>` : '';
   document.getElementById('app').innerHTML = `<div class="card section" style="max-width:420px;margin:30px auto">
+    <div class="edlogo"><img src="icone/edison-accesso.svg" alt=""><b>EDISON</b></div>
     <h3 style="margin-top:0">🔑 Area manager</h3>
     ${ui.gateLogin ? `<p class="muted">Inserisci nome utente e password dei manager del locale.</p><input type="hidden" id="cl-email" value="">
-      <div class="form"><label class="f">Nome utente<input type="text" id="gm-user" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+      <div class="form login"><label class="f">Nome utente<input type="text" id="gm-user" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
       <label class="f">Password<input type="password" id="cl-pw" autocomplete="current-password" onkeydown="if(event.key==='Enter')gateLogin()"></label>
       <div><button class="btn primary" id="cl-btn" onclick="gateLogin()">Entra</button></div><div id="cl-err" class="notice err" style="display:none"></div></div>
       <p class="small muted" style="margin:10px 0 0">Nuovo locale? <button class="link" onclick="askSignUp()">Crea il tuo locale</button> (serve un codice invito).</p>`
       : ui.gateLogin === null ? '<p class="muted">Caricamento…</p>' : `<p class="muted">Accedi con nome utente (o email) e password dei manager.</p>${cloudLoginFields()}`}
     ${back}</div>`;
-  setTimeout(() => { const i = document.getElementById('gm-user') || document.getElementById('cl-pw'); if (i && !document.activeElement.matches('input')) i.focus(); }, 50);
+  setTimeout(() => { const u = document.getElementById('cl-email'), i = document.getElementById('gm-user') || (u && !u.value ? u : document.getElementById('cl-pw')); if (i && !document.activeElement.matches('input')) i.focus(); }, 50);
 }
 /**
  * Nome utente dei manager: la parte prima della @ del loro accesso (es. "mario" per mario@…),
@@ -4826,7 +4886,7 @@ async function enableNtfy() {
   catch (e) { alert('Non riuscito: ' + e.message); }
 }
 function testNtfy() {
-  fetch(`https://ntfy.sh/${state.ntfyTopic}?title=${encodeURIComponent('Turni')}&tags=bell`, { method: 'POST', body: 'Prova: le notifiche delle richieste funzionano ✓' })
+  fetch(`https://ntfy.sh/${state.ntfyTopic}?title=${encodeURIComponent('Edison')}&tags=bell`, { method: 'POST', body: 'Prova: le notifiche delle richieste funzionano ✓' })
     .then((r) => alert(r.ok ? 'Notifica inviata: controlla il telefono.' : 'Invio non riuscito.')).catch(() => alert('Invio non riuscito (connessione?).'));
 }
 async function enableRequests() {
@@ -4887,7 +4947,7 @@ async function cleanupLeavers() {
   } catch (err) { /* senza rete: si riprova alla prossima apertura */ }
 }
 async function makeAllAccess() {
-  const todo = [...(state.managers || []).filter((m) => m.active !== false), ...state.employees.filter((e) => e.active)].filter((e) => !state.reqCreds[e.id]);
+  const todo = [...(state.managers || []).filter((m) => m.active !== false), ...state.employees.filter((e) => e.active)].filter((e) => !state.reqCreds[e.id] && (e.endDate == null || e.endDate >= T.todayDay()));
   let ok = 0; for (const e of todo) if (await makeAccess(e.id, true)) ok++;
   render();
   if (ok < todo.length) alert(`Creati ${ok} accessi su ${todo.length}: riprova per gli altri (connessione?).`);
@@ -4950,7 +5010,7 @@ function proposalOf(q) {
 }
 const swapTxt = (q, sw) => { const me = T.fullName(personById(q.employeeId)), other = T.fullName(empById(sw.partner));
   return `${esc(me)} prende <b>${shiftTxt(sw.mine)}</b> (era di ${esc(other)}); ${esc(other)} prende <b>${shiftTxt(sw.theirs)}</b>`; };
-const newsTxt = (sw) => (sw.news.length ? `<span style="color:var(--warn-ink)">⚠️ crea ${sw.news.length === 1 ? 'un problema' : sw.news.length + ' problemi'}: ${sw.news.map((v) => esc(v.msg)).join(' · ')}</span>` : '<span style="color:var(--green)">✅ nessun problema nuovo</span>');
+const newsTxt = (sw) => (sw.news.length ? `<span style="color:var(--warn-ink)">⚠️ crea ${sw.news.length === 1 ? 'un problema' : sw.news.length + ' problemi'}: ${sw.news.map((v) => esc(v.msg)).join(' · ')}</span>` : '<span style="color:var(--ok-ink)">✅ nessun problema nuovo</span>');
 const shiftTxt = (x) => `${T.fmtTime(x.start)}–${T.fmtTime(x.end)} ${T.STATIONS[x.station] ? T.STATIONS[x.station].short : ''}${x.start <= state.config.open ? ' (apertura)' : ''}`;
 function renderRichieste() {
   const logged = TurniCloud.loggedIn();
@@ -4983,7 +5043,8 @@ function renderRichieste() {
         : `<div style="margin-top:8px;display:flex;gap:16px"><button class="link" onclick="reopenRequest(${q.id})">Rimetti in attesa</button><button class="link" style="color:var(--err-ink)" onclick="deleteRequests([${q.id}])">🗑 Elimina</button></div>`}
     </div>`;
   };
-  const people = [...sortByName((state.managers || []).filter((m) => m.active !== false)), ...sortByName(state.employees.filter((e) => e.active))];
+  const inForza = (e) => e.endDate == null || e.endDate >= T.todayDay(); // chi è andato via non compare (e perde l'accesso: cleanupLeavers)
+  const people = [...sortByName((state.managers || []).filter((m) => m.active !== false && inForza(m))), ...sortByName(state.employees.filter((e) => e.active && inForza(e)))];
   const tab = ui.reqTab || 'pend', nDone = reqs.length - pend.length;
   const tabs = `<div class="seg ptabs">${[['pend', `Da decidere${pend.length ? ` (${pend.length})` : ''}`], ['done', `Già decise${nDone ? ` (${nDone})` : ''}`], ['app', 'App e accessi']].map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" onclick="ui.reqTab='${k}';render()">${l}</button>`).join('')}</div>`;
   const ready = logged && state.reqKeys;

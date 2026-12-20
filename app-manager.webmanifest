@@ -1,6 +1,6 @@
 {
-  "name": "Turni – Manager",
-  "short_name": "Turni Manager",
+  "name": "Edison – Manager",
+  "short_name": "Edison Manager",
   "description": "Pianificazione dei turni",
   "id": "./index.html",
   "start_url": "./index.html",
