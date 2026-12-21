@@ -579,21 +579,22 @@
 <div id="modal"></div>
 <div id="toast" class="no-print"></div>
 
-<script src="icone.js?v=202612210132"></script>
-<script src="turni-storico.js?v=202612210132"></script>
-<script src="turni-core.js?v=202612210132"></script>
-<script src="turni-manager.js?v=202612210132"></script>
-<script src="turni-vlh.js?v=202612210132"></script>
+<script src="icone.js?v=202612210202"></script>
+<script src="turni-storico.js?v=202612210202"></script>
+<script src="turni-core.js?v=202612210202"></script>
+<script src="turni-manager.js?v=202612210202"></script>
+<script src="turni-vlh.js?v=202612210202"></script>
 <!-- file con i dati reali del personale: esiste solo sul computer del manager, online non c'è (e l'app parte vuota) -->
 <script src="privato/turni-privato.js" onerror="this.remove()"></script>
-<script src="turni-data.js?v=202612210132"></script>
-<script src="turni-cloud-config.js?v=202612210132"></script>
-<script src="turni-cloud.js?v=202612210132"></script>
-<script src="turni-cripto.js?v=202612210132"></script>
-<script src="riepilogo.js?v=202612210132"></script>
-<script src="importa-personale.js?v=202612210132"></script>
-<script src="turni-sb.js?v=202612210132"></script>
-<script src="lineare-ufficiale.js?v=202612210132"></script>
+<script src="turni-data.js?v=202612210202"></script>
+<script src="turni-cloud-config.js?v=202612210202"></script>
+<script src="turni-cloud.js?v=202612210202"></script>
+<script src="turni-cripto.js?v=202612210202"></script>
+<script src="turni-scadenza.js?v=202612210202"></script>
+<script src="riepilogo.js?v=202612210202"></script>
+<script src="importa-personale.js?v=202612210202"></script>
+<script src="turni-sb.js?v=202612210202"></script>
+<script src="lineare-ufficiale.js?v=202612210202"></script>
 <script>
 'use strict';
 const T = window.Turni;
@@ -4264,16 +4265,18 @@ async function doSignUp() {
 function renderGate() {
   document.getElementById('brand').innerHTML = ''; // il logo è già nella scheda di accesso
   document.getElementById('nav').innerHTML = ''; renderSync();
-  const back = APP_STORE ? `<p style="margin:14px 0 0;text-align:center"><a href="richieste.html?s=${encodeURIComponent(APP_STORE)}" style="color:var(--green);font-weight:600">← Sono un dipendente</a></p>` : '';
+  const sc = storeCode();
+  const back = `<p style="margin:14px 0 0;text-align:center"><a href="richieste.html${sc ? `?s=${encodeURIComponent(sc)}` : ''}" style="color:var(--green);font-weight:600">👤 Vai a I miei turni</a></p>`;
+  const chi = `${ui.gateMsg ? `<div class="notice info" style="margin-bottom:12px">${esc(ui.gateMsg)}</div>` : ''}<p class="muted"><b>Prepari gli orari?</b> Usa nome utente e password del locale.${sc ? '<br><b>Tutti gli altri</b>, anche i manager: usate nome utente e password personali, si aprono i vostri turni.' : ''}</p>`;
   document.getElementById('app').innerHTML = `<div class="card section" style="max-width:420px;margin:30px auto">
     <div class="edlogo"><img src="icone/edison-accesso.svg" alt=""><b>EDISON</b></div>
-    <h3 style="margin-top:0">🔑 Area manager</h3>
-    ${ui.gateLogin ? `<p class="muted">Inserisci nome utente e password dei manager del locale.</p><input type="hidden" id="cl-email" value="">
+    <h3 style="margin-top:0">🔑 Accedi</h3>
+    ${ui.gateLogin ? `${chi}<input type="hidden" id="cl-email" value="">
       <div class="form login"><label class="f">Nome utente<input type="text" id="gm-user" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
       <label class="f">Password<input type="password" id="cl-pw" autocomplete="current-password" onkeydown="if(event.key==='Enter')gateLogin()"></label>
       <div><button class="btn primary" id="cl-btn" onclick="gateLogin()">Entra</button></div><div id="cl-err" class="notice err" style="display:none"></div></div>
       <p class="small muted" style="margin:10px 0 0">Nuovo locale? <button class="link" onclick="askSignUp()">Crea il tuo locale</button> (serve un codice invito).</p>`
-      : ui.gateLogin === null ? '<p class="muted">Caricamento…</p>' : `<p class="muted">Accedi con nome utente (o email) e password dei manager.</p>${cloudLoginFields()}`}
+      : ui.gateLogin === null ? '<p class="muted">Caricamento…</p>' : `${chi}${cloudLoginFields()}`}
     ${back}</div>`;
   setTimeout(() => { const u = document.getElementById('cl-email'), i = document.getElementById('gm-user') || (u && !u.value ? u : document.getElementById('cl-pw')); if (i && !document.activeElement.matches('input')) i.focus(); }, 50);
 }
@@ -4305,6 +4308,25 @@ function askCloudLogin(msg) {
     <div class="actions"><button class="btn" onclick="closeModal()">Non ora</button></div>`);
   setTimeout(() => { const em = document.getElementById('cl-email'); if (!em) return; const i = document.getElementById(em.value ? 'cl-pw' : 'cl-email'); if (i) i.focus(); }, 50);
 }
+/** Accesso personale scritto nella pagina di accesso del programma: si apre l'app con i propri turni. true = trovato. */
+async function personalLogin(name, pw) {
+  const s = storeCode(), user = String(name || '').trim().toLowerCase(); pw = String(pw || '').trim();
+  if (!s || !user || user.includes('@') || !pw) return false;
+  try {
+    const c = window.TURNI_CLOUD_CONFIG, code = await TurniCripto.codeHash(s, user, pw);
+    const r = await fetch(`https://firestore.googleapis.com/v1/projects/${c.projectId}/databases/(default)/documents/negozi/${encodeURIComponent(s)}/accessi/${code}?key=${c.apiKey}`, { cache: 'no-store' });
+    if (!r.ok) return false;
+    const f = (await r.json()).fields || {}, v = (k) => f[k] && f[k].stringValue; if (!v('emp')) return false;
+    // come nell'app (richieste.html → login): la password non viene salvata, solo la chiave dei propri turni
+    const kek = await TurniCripto.personalKey(s, user, pw);
+    let sess = { user, code, emp: v('emp'), nome: v('nome') || '', key: kek, oid: code, v: 1 };
+    if (v('kw')) sess = { ...sess, key: (await TurniCripto.openSealed(kek, { box: v('kw'), iv: v('kiv') })).k, oid: v('oid'), v: 2 };
+    localStorage.setItem('turni-accesso-' + s, JSON.stringify(sess)); localStorage.setItem('turni-ruolo', 'dipendente');
+    TurniScadenza.segna('personale');
+    location.href = 'richieste.html?s=' + encodeURIComponent(s);
+    return true;
+  } catch (e) { return false; }
+}
 async function cloudLogin() {
   const email = toLoginEmail(document.getElementById('cl-email').value), pw = document.getElementById('cl-pw').value;
   let prevOwner = null; try { prevOwner = window.localStorage.getItem('turni-proprietario'); } catch (e) { prevOwner = null; }
@@ -4313,7 +4335,12 @@ async function cloudLogin() {
   btn.disabled = true; btn.textContent = 'Accesso…'; err.style.display = 'none';
   let r;
   try { r = await TurniCloud.login(email, pw); }
-  catch (e) { btn.disabled = false; btn.textContent = 'Accedi'; err.style.display = 'block'; err.textContent = e.message; return; }
+  catch (e) {
+    // pagina di accesso: se non è l'accesso del locale, forse è quello personale (crew, hospitality, altri manager)
+    if (ui.locked && e.code !== 'OFFLINE' && await personalLogin((document.getElementById('gm-user') || document.getElementById('cl-email')).value, pw)) return;
+    btn.disabled = false; btn.textContent = ui.locked ? 'Entra' : 'Accedi'; err.style.display = 'block'; err.textContent = e.message; return;
+  }
+  ui.gateMsg = '';
   ui.loginDoc = r;
   ui.locked = false; // password giusta: si apre l'app
   ui.dragEdit = false; // si riparte sempre con la modifica trascinando spenta
@@ -4360,6 +4387,11 @@ function cloudLogout() {
     ? 'Ci sono modifiche non ancora salvate online: uscendo andranno perse. Uscire lo stesso?'
     : 'Uscire? I dati del locale vengono tolti da questo dispositivo (restano online): per rivederli servono di nuovo nome utente e password.';
   if (!confirm(msg)) return;
+  ui.gateMsg = '';
+  return leaveStore();
+}
+/** Chiude l'accesso, toglie i dati del locale da questo dispositivo e mostra la pagina di accesso. */
+function leaveStore() {
   const sc = storeCode();
   TurniCloud.logout(); setSync('off');
   ui.dragEdit = false; hideToast(); // uscendo si spegne la modifica trascinando
@@ -4370,6 +4402,28 @@ function cloudLogout() {
   if (sc) return loadGateLogin(sc);
   render();
 }
+// ---------- uscita da soli dopo un po' di inattività (turni-scadenza.js) ----------
+const AUTO_ESCI = 15; // minuti, se il locale non ha scelto altro
+const autoEsci = () => state.config.autoEsci ?? AUTO_ESCI;
+function setAutoEsci(v) { state.config.autoEsci = +v; save(); render(); pushOrari().catch(() => null); }
+/** Tempo scaduto: prima si salvano online le modifiche in sospeso, poi si esce. I dati restano coperti nel frattempo. */
+async function expireStore() {
+  if (VISTA) { try { localStorage.removeItem('turni-accesso-' + APP_STORE); } catch (e) { /* niente */ } location.href = 'richieste.html?s=' + encodeURIComponent(APP_STORE) + '&scaduta=1'; return; }
+  let d = document.getElementById('scaduta');
+  if (!d) { d = document.createElement('div'); d.id = 'scaduta'; d.style.cssText = 'position:fixed;inset:0;z-index:80;background:var(--bg,#f3f3f1);display:flex;align-items:center;justify-content:center;padding:20px;text-align:center'; document.body.appendChild(d); }
+  d.innerHTML = '<p><b>Sessione scaduta.</b><br>Salvo le ultime modifiche ed esco…</p>';
+  const dirty = () => !!(TurniCloud.session() && TurniCloud.session().dirty);
+  if (dirty()) await cloudPush();
+  for (let i = 0; i < 20 && (sync.busy || (dirty() && sync.status === 'saving')); i++) await new Promise((r) => setTimeout(r, 500));
+  if (ui.stale) { d.remove(); return; }
+  if (dirty()) {
+    if (sync.status === 'conflict') { d.remove(); TurniScadenza.segna('gestione'); return; } // c'è da scegliere quali dati tenere
+    d.innerHTML = '<div><p><b>Sessione scaduta, ma ci sono modifiche non ancora salvate online.</b><br>Controlla la connessione: appena torna, le salvo ed esco.</p><button class="btn primary" onclick="TurniScadenza.controlla()">Riprova</button></div>';
+    return;
+  }
+  ui.gateMsg = 'Sei uscito in automatico perché il programma non veniva usato. Le modifiche sono salvate: entra di nuovo per continuare.';
+  leaveStore(); d.remove();
+}
 function renderCloudBox() {
   if (!TurniCloud.configured()) return `<p style="margin:0"><b>☁️ Salvataggio online:</b> non ancora attivo.</p>`;
   if (!TurniCloud.loggedIn()) return `<p style="margin:0"><b>☁️ Salvataggio online</b> — accedi per avere gli stessi dati su PC e telefono, aggiornati da soli.</p>${cloudLoginFields()}`;
@@ -4377,7 +4431,9 @@ function renderCloudBox() {
   const st = { ok: '✅ tutto salvato', saving: '⏳ salvataggio in corso…', offline: '⚠️ senza connessione: le modifiche partono appena torna la rete', error: '⚠️ ' + sync.msg, conflict: '⚠️ da scegliere quali dati tenere' }[sync.status] || '';
   return `<p style="margin:0"><b>☁️ Salvataggio online attivo</b> come <b>${esc(showUser(s.email))}</b>${st ? ' — ' + esc(st) : ''}.</p>
     <p class="small muted" style="margin:0">Ogni modifica viene salvata online da sola, cifrata con la tua password. Gli altri dispositivi collegati la ricevono quando li riapri (o entro un minuto). Ultimo salvataggio da qui: ${fmtWhen(s.lastSavedAt)}.</p>
-    <div class="row"><button class="btn" onclick="cloudPull()">🔄 Aggiorna ora</button><button class="btn" onclick="cloudLogout()">Esci da questo dispositivo</button></div>`;
+    <div class="row"><button class="btn" onclick="cloudPull()">🔄 Aggiorna ora</button><button class="btn" onclick="cloudLogout()">Esci da questo dispositivo</button></div>
+    <label class="f">Esci da solo se nessuno usa il programma per<select onchange="setAutoEsci(this.value)">${[[5, '5 minuti'], [10, '10 minuti'], [15, '15 minuti'], [30, '30 minuti'], [60, '1 ora'], [0, 'mai']].map(([v, l]) => `<option value="${v}" ${autoEsci() === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+    <p class="small muted" style="margin:0">Vale per questo programma e, sui computer, anche per l'app del personale. Sul telefono l'app del personale resta aperta.</p>`;
 }
 document.addEventListener('visibilitychange', () => {
   if (!TurniCloud.loggedIn()) return;
@@ -4871,7 +4927,7 @@ async function pushOrari(ids) {
       .map((q) => ({ rid: q.rid, kind: q.kind, date: T.toIso(q.day), to: q.to != null ? T.toIso(q.to) : undefined, time: q.time, from: q.from, until: q.kind === 'turno' || q.kind === 'fino' ? q.until : undefined, label: q.label, slots: q.slots, note: q.note || '', status: q.status, risposta: q.reply || '' }));
     if (!c.k || !c.oid) continue; // accesso nel vecchio formato: viene aggiornato da upgradeCreds
     try {
-      await TurniCloud.setOrario(c.oid, await TurniCripto.sealWith(c.k, { nome: e.firstName || '', weeks: mine, requests: reqs, cenaDalle: state.config.dinnerPreStart ?? 990, ruolo: isMgr ? 'manager' : 'personale', messaggi: msgsFor(e) }));
+      await TurniCloud.setOrario(c.oid, await TurniCripto.sealWith(c.k, { nome: e.firstName || '', weeks: mine, requests: reqs, cenaDalle: state.config.dinnerPreStart ?? 990, scade: autoEsci(), ruolo: isMgr ? 'manager' : 'personale', messaggi: msgsFor(e) }));
       res.ok++;
     } catch (err) { res.fail++; }
   }
@@ -5384,13 +5440,15 @@ function saveConfig() {
   showModal('<h3>Regole salvate</h3><p>I controlli dei turni ora usano i nuovi valori.</p><div class="actions"><button class="btn primary" onclick="closeModal()">OK</button></div>');
 }
 
+TurniScadenza.avvia({ chiave: VISTA ? 'personale' : 'gestione', esci: expireStore,
+  attiva: () => (VISTA ? !!ui.vista && !TurniCloud.PROVA && !COMPACT : !ui.stale && !ui.locked && TurniCloud.loggedIn()), minuti: autoEsci });
 if (VISTA) { render(); vistaStart(); }
 else {
 saveLocal();
 render();
 if (TurniCloud.loggedIn()) cloudPull().then(() => checkInbox(true)).then(() => cleanupLeavers()).then(() => vistaSoon());
 else if (ui.locked) { if (storeCode()) loadGateLogin(storeCode()); else { ui.gateLogin = ''; render(); } }
-else if (TurniCloud.configured()) { if (!state.employees.length) askCloudLogin(); }
+else if (TurniCloud.configured() && !state.employees.length) { ui.locked = true; if (storeCode()) loadGateLogin(storeCode()); else { ui.gateLogin = ''; render(); } }
 }
 // installabile come app (schermata Home del telefono o del computer)
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => null);

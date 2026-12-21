@@ -66,9 +66,10 @@
 <body>
 <header><div class="row" style="margin:0"><h1><img src="icone/edison.svg" alt="">EDISON</h1><div id="hdrbtn" style="display:none;gap:6px"><button class="light" style="padding:6px 10px;font-size:13px" onclick="tab='password';msg='';render()">🔑 Password</button><button class="light" style="padding:6px 10px;font-size:13px" onclick="logout()">Esci</button></div></div><p id="hello"></p></header>
 <main id="app"></main>
-<script src="icone.js?v=202612210132"></script>
-<script src="turni-cloud-config.js?v=202612210132"></script>
-<script src="turni-cripto.js?v=202612210132"></script>
+<script src="icone.js?v=202612210202"></script>
+<script src="turni-cloud-config.js?v=202612210202"></script>
+<script src="turni-cripto.js?v=202612210202"></script>
+<script src="turni-scadenza.js?v=202612210202"></script>
 <script>
 'use strict';
 /*
@@ -239,6 +240,7 @@ async function loadOrario() {
     const f = (await r.json()).fields || {}, at = f.at && f.at.stringValue;
     if (at && at === orarioAt) return; // niente di nuovo
     orario = await TurniCripto.openSealed(session.key, { box: f.box.stringValue, iv: f.iv.stringValue }); orarioAt = at || ''; orarioErr = '';
+    if (orario.scade != null) try { localStorage.setItem('turni-scade', String(orario.scade)); } catch (e) { /* niente */ }
   } catch (e) { orarioErr = orario ? '' : 'Non riesco a caricare i turni (connessione?).'; }
   // non disturbare chi sta scrivendo una richiesta: si aggiorna solo se non sta usando un campo, e si tiene quanto scritto
   const a = document.activeElement;
@@ -490,6 +492,13 @@ async function refresh() {
   const seen = new Set(((orario && orario.requests) || []).map((q) => q.rid));
   saveMine(list.filter((q) => !q.gone && !seen.has(q.rid))); msg = ''; render();
 }
+// sui computer (condivisi nel locale) si esce da soli dopo un po' di inattività; sul telefono personale no
+const SUL_TELEFONO = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+const scadeDopo = () => { let v = null; try { v = localStorage.getItem('turni-scade'); } catch (e) { v = null; } return SUL_TELEFONO ? 0 : v == null ? 15 : +v; };
+const SCADUTA = '<div class="notice info">Sei uscito in automatico perché l\'app non veniva usata. Entra di nuovo per continuare.</div>';
+function expireSession() { session = null; orario = null; orarioAt = ''; tab = 'turni'; setRole('dipendente'); try { localStorage.removeItem(SESS); } catch (e) { /* niente */ } msg = SCADUTA; render(); }
+if (!session && new URLSearchParams(location.search).get('scaduta')) { role = 'dipendente'; msg = SCADUTA; history.replaceState(null, '', '?s=' + encodeURIComponent(STORE)); }
+TurniScadenza.avvia({ chiave: 'personale', attiva: () => !!session, minuti: scadeDopo, esci: expireSession });
 render();
 if (session) loadOrario();
 if (session) refresh();
