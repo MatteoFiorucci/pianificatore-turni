@@ -142,6 +142,10 @@
   /* ---- giornaliero: modifica trascinando (tablet) ---- */
   .sheet.editing .lrow:not(.lhead):not(.lcount) { min-height: 38px; }
   .sheet.editing .lrow:not(.lhead):not(.lcount) > div { font-size: 13px; }
+  .lbar.xbar { background: #e2e2e2 !important; border: 1px solid #555; box-sizing: border-box; opacity: 1; }
+  .lbar.xbar svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .lrow.xrow .lname > s, .lrow.xrow .ltime { color: var(--muted); text-decoration: line-through; }
+  .xtag { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 999px; background: #fde2e4; color: #9f1239; font-size: 9.5px; font-weight: 700; text-transform: uppercase; }
   .lbar.drag { top: 4px; bottom: 4px; cursor: grab; touch-action: none; border-radius: 6px; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
   .lbar.drag .hl, .lbar.drag .hr { position: absolute; top: 0; bottom: 0; width: 16px; cursor: ew-resize; }
   .lbar.drag .hl { left: -4px; } .lbar.drag .hr { right: -4px; }
@@ -268,7 +272,7 @@
     .lbar .lbl { display: block; color: #fff; font-size: 7px; font-weight: 800; padding-left: 3px; white-space: nowrap; }
     .lhead { font-size: 8px; } .lhead .ltrack span { font-size: 8px; font-weight: 700; color: #000; top: 1px; }
     .lcount .ltrack span { font-size: 7.5px; }
-    .lbar, .lrow .ltrack, .lcount.total, .lsec h4, .sw { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .lbar, .lbar.xbar, .lrow .ltrack, .lcount.total, .lsec h4, .sw { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     /* griglia nera in stampa (righe e colonne) */
     .lrow:not(.lhead) .ltrack { background-image: var(--gridp) !important; }
     .lrow { border-bottom: 1px solid #000; } .lsec h4 { border-bottom: 1px solid #000; }
@@ -579,22 +583,23 @@
 <div id="modal"></div>
 <div id="toast" class="no-print"></div>
 
-<script src="icone.js?v=202612211100"></script>
-<script src="turni-storico.js?v=202612211100"></script>
-<script src="turni-core.js?v=202612211100"></script>
-<script src="turni-manager.js?v=202612211100"></script>
-<script src="turni-vlh.js?v=202612211100"></script>
+<script src="icone.js?v=202612211218"></script>
+<script src="turni-storico.js?v=202612211218"></script>
+<script src="turni-core.js?v=202612211218"></script>
+<script src="turni-manager.js?v=202612211218"></script>
+<script src="turni-vlh.js?v=202612211218"></script>
 <!-- file con i dati reali del personale: esiste solo sul computer del manager, online non c'è (e l'app parte vuota) -->
 <script src="privato/turni-privato.js" onerror="this.remove()"></script>
-<script src="turni-data.js?v=202612211100"></script>
-<script src="turni-cloud-config.js?v=202612211100"></script>
-<script src="turni-cloud.js?v=202612211100"></script>
-<script src="turni-cripto.js?v=202612211100"></script>
-<script src="turni-scadenza.js?v=202612211100"></script>
-<script src="riepilogo.js?v=202612211100"></script>
-<script src="importa-personale.js?v=202612211100"></script>
-<script src="turni-sb.js?v=202612211100"></script>
-<script src="lineare-ufficiale.js?v=202612211100"></script>
+<script src="turni-data.js?v=202612211218"></script>
+<script src="turni-cloud-config.js?v=202612211218"></script>
+<script src="turni-cloud.js?v=202612211218"></script>
+<script src="turni-cripto.js?v=202612211218"></script>
+<script src="turni-scadenza.js?v=202612211218"></script>
+<script src="turni-modifiche.js?v=202612211218"></script>
+<script src="riepilogo.js?v=202612211218"></script>
+<script src="importa-personale.js?v=202612211218"></script>
+<script src="turni-sb.js?v=202612211218"></script>
+<script src="lineare-ufficiale.js?v=202612211218"></script>
 <script>
 'use strict';
 const T = window.Turni;
@@ -661,7 +666,7 @@ function loadState() {
   return TurniData.sampleState();
 }
 function saveLocal() {
-  if (VISTA) return; // sola lettura: niente si salva
+  if (VISTA) return; // i manager non salvano i dati del locale: mandano solo le modifiche del giorno (linSalva)
   if (TurniCloud.otherStore && TurniCloud.otherStore()) { staleTab(); return; } // un'altra scheda ha cambiato locale
   try {
     window.localStorage.setItem(KEY, JSON.stringify(state)); storageOk = true;
@@ -684,7 +689,7 @@ function staleTab() {
 }
 window.addEventListener('storage', (e) => { if ((e.key === 'turni-cloud-v1' || e.key === null) && TurniCloud.otherStore && TurniCloud.otherStore()) staleTab(); });
 /** Ogni modifica: salva nel browser e (se collegato) anche online, pochi secondi dopo. */
-function save() { if (VISTA) return; saveLocal(); cloudTouch(); }
+function save() { if (VISTA) return linSalva(); saveLocal(); cloudTouch(); }
 const newId = () => state.nextId++;
 const empById = (id) => state.employees.find((e) => e.id === id);
 const mgrById = (id) => (state.managers || []).find((m) => m.id === id);
@@ -1516,6 +1521,7 @@ function openFromProblem(empId, day) {
 
 // --- modifica giorno ---
 function openDay(empId, day) {
+  if (!linPuo(day)) return;
   const list = state.shifts.filter((s) => s.employeeId === empId && s.day === day).sort((a, b) => !!a.doppio - !!b.doppio || a.start - b.start)
     .map((s) => ({ start: s.start, end: s.end, station: s.station }));
   ui.draft = { empId, day, list };
@@ -1546,7 +1552,7 @@ function renderDayModal() {
     <div class="form" style="margin-top:14px">
       ${ab ? `<div class="notice err">Questo giorno è ${T.absenceInfo(ab.type).phrase}: non dovrebbe lavorare.</div>` : ''}
       ${!T.started(e, day) ? (e.endDate != null && day > e.endDate ? `<div class="notice err">Ha finito di lavorare il ${T.itDate(e.endDate)}: dopo quella data non può avere turni.</div>` : `<div class="notice err">Entra il ${T.itDate(e.startDate)}: prima di quella data non può avere turni.</div>`) : ''}
-      ${restBox(e, day)}
+      ${VISTA ? '' : restBox(e, day)}
       ${dayAbsBox(e.id, day)}
       ${T.isTrainee(e, day) ? `<div class="notice warn">🎓 In formazione: in apertura e chiusura deve avere accanto un formato nella stessa postazione.</div>` : ''}
       ${boxes || '<div class="muted">Nessun turno in questo giorno.</div>'}
@@ -1570,20 +1576,29 @@ function addDraftShift() {
  * di conseguenza); i turni di quel giorno della persona si tolgono. Se c'è già, si può togliere.
  */
 function dayAbsBox(id, day) {
-  const a = (state.absences || []).find((x) => x.employeeId === id && day >= x.from && day <= x.to);
-  if (a && (a.type === 'P104' || a.type === 'CONGEDO')) return `<div class="notice info" style="margin-top:10px">Segnato come <b>${T.absenceInfo(a.type).label}</b>${a.from !== a.to ? ` (dal ${T.itDate(a.from)} al ${T.itDate(a.to)})` : ''}. <button class="link" onclick="delDayAbs(${a.id})">Togli</button></div>`;
+  const a = (state.absences || []).find((x) => x.employeeId === id && day >= x.from && day <= x.to), uno = a && a.from === a.to;
+  const barrato = TurniModifiche.barrati(state, day).some((x) => (x.employeeId ?? x.managerId) === id);
+  if (a && a.type !== 'CHIUSURA' && (uno || (!VISTA && (a.type === 'P104' || a.type === 'CONGEDO')))) return `<div class="notice info" style="margin-top:10px">Segnato come <b>${T.absenceInfo(a.type).label}</b>${uno ? '' : ` (dal ${T.itDate(a.from)} al ${T.itDate(a.to)})`}${barrato ? ': sul lineare il turno ha la X' : ''}. <button class="link" onclick="delDayAbs(${a.id})">${barrato ? 'Togli e rimetti il turno' : 'Togli'}</button></div>`;
   if (a) return '';
-  return `<div class="row small" style="margin-top:10px;gap:8px;align-items:center"><span class="muted">Oppure segna questo giorno come:</span>
-    <button class="btn" onclick="setDayAbs(${id},${day},'P104')">104</button><button class="btn" onclick="setDayAbs(${id},${day},'CONGEDO')">Congedo</button></div>`;
+  const b = (t, l) => `<button class="btn" onclick="setDayAbs(${id},${day},'${t}')">${l}</button>`;
+  return `<div class="row small" style="margin-top:10px;gap:8px;align-items:center;flex-wrap:wrap"><span class="muted">Oggi non viene? Il turno resta sul lineare con la X:</span>
+    ${b('MALATTIA', 'Malattia')}${b('ASSENTE', '✕ Assente')}${b('P104', '104')}${b('CONGEDO', 'Congedo')}</div>`.replace('Oggi non viene?', day === T.todayDay() ? 'Oggi non viene?' : 'Quel giorno non viene?');
 }
+/** Segna l'assenza di un giorno. Malattia e assente (e tutto quello che succede a settimana pubblicata) lasciano la X sul lineare. */
 function setDayAbs(id, day, type) {
   state.absences = state.absences || [];
   state.absences.push({ id: newId(), employeeId: id, from: day, to: day, type, note: '' });
+  if (type === 'MALATTIA' || type === 'ASSENTE' || VISTA || pubOf(T.mondayOf(day))) TurniModifiche.barra(state, id, day, day);
   state.shifts = state.shifts.filter((s) => !(s.employeeId === id && s.day === day));
   state.mgrShifts = (state.mgrShifts || []).filter((s) => !(s.managerId === id && s.day === day));
   ui.draft = null; save(); closeModal(); render();
 }
-function delDayAbs(absId) { state.absences = (state.absences || []).filter((x) => x.id !== absId); ui.draft = null; save(); closeModal(); render(); }
+function togliAssenza(absId) {
+  const a = (state.absences || []).find((x) => x.id === absId); if (!a) return;
+  state.absences = state.absences.filter((x) => x.id !== absId);
+  TurniModifiche.sbarra(state, a.employeeId, a.from, a.to, newId);
+}
+function delDayAbs(absId) { togliAssenza(absId); ui.draft = null; save(); closeModal(); render(); }
 function restBox(e, day) {
   const ws = T.mondayOf(day), base = empById(e.id).restDays, cur = e.restDays;
   const isR = cur.includes(T.dow(day)), moved = e.restMoved;
@@ -2020,6 +2035,7 @@ function applyMgrSolution() {
 }
 function clearMgrWeek() { const ws = ui.ws; if (!confirm('Togliere tutti i turni manager di questa settimana?')) return; state.mgrShifts = (state.mgrShifts || []).filter((x) => x.day < ws || x.day > ws + 6); save(); render(); }
 function openMgrDay(id, day) {
+  if (!linPuo(day)) return;
   const m = mgrById(id), x = (state.mgrShifts || []).find((y) => y.managerId === id && y.day === day);
   ui.mdraft = { id, day, start: x ? x.start : 450, end: x ? x.end : 870, role: x ? mRoleOf(x) : 'A', has: !!x };
   const probs = MGR().check(state, T.mondayOf(day)).filter((p) => p.managerId === id && p.day === day);
@@ -2068,7 +2084,7 @@ function renderGiornaliero() {
     ['Crew', day_.filter((s) => !s.doppio && typeOf(s) === 'CREW')],
     ['Doppi turni', day_.filter((s) => s.doppio)],
   ];
-  const editing = !!ui.dragEdit && !VISTA, byArea = ui.groupBy === 'area';
+  const puo = linPuo(day), editing = !!ui.dragEdit && puo, byArea = ui.groupBy === 'area';
   if (editing) day_.forEach((s) => { if (s.id == null) s.id = newId(); });
   // vista per area: una fascia per postazione (trascinando una barra in un'altra fascia si cambia area)
   const AREAS = [...T.CREW_STATIONS.map((st) => [st, T.STATIONS[st].label]), ['HOSPITALITY', 'Hospitality']];
@@ -2079,26 +2095,35 @@ function renderGiornaliero() {
     const e = ctx.byId.get(s.employeeId);
     const lim = T.limitOf(ctx, e.id, day);
     const tip = `${T.fullName(e)} · ${T.fmtTime(s.start)}–${T.fmtTime(s.end)} · ${T.STATIONS[s.station].label}${s.doppio ? ' · doppio' : ''}${s.aff ? ' · affiancamento (formazione)' : ''}${lim ? ` · richiesta accettata: ${lim.label}` : ''}`;
-    return `<div class="lrow ${editing || VISTA ? '' : 'click'}" ${editing ? `data-rsid="${s.id}"` : VISTA ? '' : `onclick="openDay(${e.id},${day})"`} title="${esc(tip)}">
+    return `<div class="lrow ${editing || !puo ? '' : 'click'}" ${editing ? `data-rsid="${s.id}"` : !puo ? '' : `onclick="openDay(${e.id},${day})"`} title="${esc(tip)}">
       <div class="lpos">${T.STATIONS[s.station].short}</div>
       <div class="lname">${bad.has(e.id) && !VISTA ? '<span class="pdot" style="color:var(--err-ink)" title="Ha un problema: vedi a destra">● </span>' : ''}${esc(T.fullName(e))}${T.isTrainee(e, day) || s.aff ? ' 🎓' : ''}${lim ? ` <span class="reqtag" title="Richiesta accettata: ${esc(lim.label)}">richiesta</span>` : ''}</div>
       <div class="ltime" data-t="a">${T.fmtTime(s.start)}</div><div class="ltime" data-t="b">${T.fmtTime(s.end)}</div>
       <div class="ltrack" style="${grid}"><div class="lbar st-${s.station}${editing ? ' drag' : ''}" ${editing ? `data-sid="${s.id}" onpointerdown="dragStart(event)"` : ''} style="left:${pct(s.start)};width:${(((s.end - s.start) / span) * 100).toFixed(3)}%"><span class="lbl">${T.STATIONS[s.station].short}</span>${editing ? '<span class="hl"></span><span class="hr"></span>' : ''}</div></div>
     </div>`;
   };
+  // malati e assenti: il turno resta scritto con la X sopra, come sul foglio di carta, e non conta nelle ore
+  const barrati = TurniModifiche.barrati(state, day);
+  const xRow = (s) => { const m = s.managerId != null, p = m ? mgrById(s.managerId) : empById(s.employeeId), post = m ? MROLE[mRoleOf(s)] : T.STATIONS[s.station].short;
+    return `<div class="lrow xrow ${puo ? 'click' : ''}" ${puo ? `onclick="${m ? 'openMgrDay' : 'openDay'}(${p.id},${day})"` : ''} title="${esc(T.fullName(p))} · ${esc(s.x)}">
+      <div class="lpos">${post}</div><div class="lname"><s>${esc(T.fullName(p))}</s> <span class="xtag">${esc(s.x)}</span></div>
+      <div class="ltime">${T.fmtTime(s.start)}</div><div class="ltime">${T.fmtTime(s.end)}</div>
+      <div class="ltrack" style="${grid}"><div class="lbar xbar" style="left:${pct(s.start)};width:${(((s.end - s.start) / span) * 100).toFixed(3)}%"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0 0L100 100M100 0L0 100" stroke="#111" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg></div></div></div>`; };
+  const xDi = (title, st) => barrati.filter((s) => s.managerId == null && (st ? s.station === st : title === 'Doppi turni' ? s.doppio : !s.doppio && empById(s.employeeId).type === (title === 'Crew' ? 'CREW' : 'HOSPITALITY')));
+  const xMgr = barrati.filter((s) => s.managerId != null);
   const head = `<div class="lrow lhead"><div class="lpos">Post.</div><div class="lname">Nome</div><div class="ltime">Dalle</div><div class="ltime">Alle</div>
     <div class="ltrack" style="${grid};background-color:var(--surface-2)">${hours.map((h) => `<span class="${h % 2 ? 'odd' : ''}" style="left:${pct(h * 60)}">${h % 24}</span>`).join('')}</div></div>`;
   ui.dragGeo = { H0, span };
   // manager (calendario a parte): sempre in cima
   const mDay = (state.mgrShifts || []).filter((x) => x.day === day && mgrById(x.managerId)).sort((a, b) => a.start - b.start || a.end - b.end);
   if (editing) mDay.forEach((x) => { if (x.id == null) x.id = newId(); });
-  const mRow = (x) => { const m = mgrById(x.managerId); return `<div class="lrow ${editing || VISTA ? '' : 'click'}" ${editing ? `data-rmsid="${x.id}"` : VISTA ? '' : `onclick="openMgrDay(${m.id},${day})"`} title="${esc(T.fullName(m))} · ${T.fmtTime(x.start)}–${T.fmtTime(x.end)}">
+  const mRow = (x) => { const m = mgrById(x.managerId); return `<div class="lrow ${editing || !puo ? '' : 'click'}" ${editing ? `data-rmsid="${x.id}"` : !puo ? '' : `onclick="openMgrDay(${m.id},${day})"`} title="${esc(T.fullName(m))} · ${T.fmtTime(x.start)}–${T.fmtTime(x.end)}">
       <div class="lpos">${MROLE[mRoleOf(x)]}</div><div class="lname">${esc(T.fullName(m))}</div>
       <div class="ltime" data-t="a">${T.fmtTime(x.start)}</div><div class="ltime" data-t="b">${T.fmtTime(x.end)}</div>
       <div class="ltrack" style="${grid}"><div class="lbar st-MANAGER${editing ? ' drag' : ''}" ${editing ? `data-msid="${x.id}" onpointerdown="mDragStart(event)"` : ''} style="left:${pct(x.start)};width:${(((x.end - x.start) / span) * 100).toFixed(3)}%"><span class="lbl">${MROLE[mRoleOf(x)]}</span>${editing ? '<span class="hl"></span><span class="hr"></span>' : ''}</div></div></div>`; };
-  const mgrSec = mDay.length ? `<div class="lsec"><h4>Manager (${mDay.length})</h4>${head}${mDay.map(mRow).join('')}</div>` : '';
+  const mgrSec = mDay.length || xMgr.length ? `<div class="lsec"><h4>Manager (${mDay.length})</h4>${head}${mDay.map(mRow).join('')}${xMgr.map(xRow).join('')}</div>` : '';
   const body = mgrSec + shown.map(([title, list, st]) => `<div class="lsec" ${st ? `data-st="${st}"` : ''}><h4>${title} (${list.length})</h4>${head}${
-    list.sort((a, b) => a.start - b.start || a.end - b.end).map(row).join('') || '<div class="lrow"><div></div><div class="lname muted">nessuno</div></div>'}</div>`).join('');
+    [...list.map((s) => [s, row]), ...xDi(title, st).map((s) => [s, xRow])].sort(([a], [b]) => a.start - b.start || a.end - b.end).map(([s, f]) => f(s)).join('') || '<div class="lrow"><div></div><div class="lname muted">nessuno</div></div>'}</div>`).join('');
 
   // ore per fascia oraria (persone × ore) come nel lineare
   const hoursIn = (list, h) => list.reduce((t, s) => t + Math.max(0, Math.min(s.end, (h + 1) * 60) - Math.max(s.start, h * 60)), 0) / 60;
@@ -2144,7 +2169,7 @@ function renderGiornaliero() {
     <button class="btn" onclick="ui.day=T.todayDay();render()">Oggi</button>
     <input type="date" value="${T.toIso(day)}" onchange="if(this.value){ui.day=T.toDay(this.value);render()}">
     <div class="seg"><button class="${byArea ? '' : 'on'}" onclick="ui.groupBy='ruolo';render()">Per ruolo</button><button class="${byArea ? 'on' : ''}" onclick="ui.groupBy='area';render()">Per area</button></div>
-    ${VISTA ? '' : `<button class="btn ${editing ? 'primary' : ''}" onclick="ui.dragEdit=!ui.dragEdit;render()" title="Sposta e allunga i turni trascinandoli (anche con il dito sul tablet)">${editing ? '✓ Fine modifica' : '✋ Modifica trascinando'}</button>`}
+    ${!puo ? '' : `<button class="btn" onclick="linAggiungi(${day})" title="Mette in turno una persona che oggi non c'era, per esempio chi viene a sostituire">+ Persona</button><button class="btn ${editing ? 'primary' : ''}" onclick="ui.dragEdit=!ui.dragEdit;render()" title="Sposta e allunga i turni trascinandoli (anche con il dito sul tablet)">${editing ? '✓ Fine modifica' : '✋ Modifica trascinando'}</button>`}
     <div class="spacer"></div>
     ${compactOn() ? '' : `${VISTA ? '' : `<button class="btn" onclick="ui.ws=T.mondayOf(ui.day);go('turni')">Vai alla settimana</button>`}
     <button class="btn primary" onclick="window.print()">🖨 Stampa</button>`}
@@ -2157,7 +2182,7 @@ function renderGiornaliero() {
       ${body}${counts}
       <div class="legend" style="margin-top:10px">${legend}</div>
       ${editing ? `<p class="notice info no-print" style="margin:10px 0 0">✋ <b>Modifica trascinando:</b> a destra/sinistra sposti il turno, dai bordi lo allunghi o accorci (scatti di 15 minuti). <b>In alto/basso:</b> lasciala sulla riga di un'altra persona per <b>scambiare</b> i turni, oppure su un'area della striscia che compare in alto per <b>cambiare area</b>. Tocca una barra senza trascinarla per aprire il turno.</p>` : ''}
-      <p class="small muted no-print">${VISTA ? '' : 'Clicca una riga per modificare il turno. '}I numeri in fondo sono le ore lavorate in ogni fascia oraria (es. 2 persone per mezz'ora = 1).</p>
+      <p class="small muted no-print">${!puo ? '' : 'Clicca una riga per modificare il turno o segnare chi è malato. '}I numeri in fondo sono le ore lavorate in ogni fascia oraria (es. 2 persone per mezz'ora = 1).</p>
     </div>
     <div class="dayside">
       ${(() => { const fd = T.forecastDay((state.forecasts || {})[T.mondayOf(day)], T.dow(day) - 1);
@@ -2167,6 +2192,7 @@ function renderGiornaliero() {
       <div class="card print-hide"><h3>Coperture</h3><ul style="list-style:none;padding:0">${cov || '<li class="muted">Nessuna fascia</li>'}</ul></div>
       <div class="card"><h3>Riposi (${resting.length})</h3><ul>${resting.map((e) => `<li>${esc(T.fullName(e))}</li>`).join('') || '<li class="muted">nessuno</li>'}</ul></div>
       <div class="card"><h3>Ferie, malattie e assenze (${away.length})</h3><ul>${away.map((x) => `<li>${esc(T.fullName(x.e))} <span class="muted small">${T.absenceInfo(x.a.type).label}</span></li>`).join('') || '<li class="muted">nessuno</li>'}</ul></div>
+      ${linCard(day)}
       ${VISTA ? '' : `<div class="card no-print"><h3>Problemi del giorno (${vs.length})</h3>${vs.map((v) => `<div class="prob"><span class="dot ${v.sev}"></span><div class="small">${esc(v.msg)}</div></div>`).join('') || '<p class="muted small">Nessuno</p>'}</div>`}
     </div>
   </div>`;
@@ -2191,6 +2217,7 @@ const vlhSheet = () => { const n = vlhSheetsFor(ui.day).length; return Math.min(
 /** GC previsti nell'ora h: valore scritto a mano, altrimenti dalla fonte scelta (nostra previsione o SmartBusiness). */
 function vlhGC(day, h) { return T.vlhHourGC(state, day, h); }
 function setVlhGC(day, h, v) {
+  if (!linPuo(day)) return render();
   const iso = T.toIso(day); state.vlhGC = state.vlhGC || {};
   const o = state.vlhGC[iso] = state.vlhGC[iso] || {};
   const n = parseInt(String(v).trim(), 10);
@@ -2198,16 +2225,17 @@ function setVlhGC(day, h, v) {
   if (!Object.keys(o).length) delete state.vlhGC[iso];
   save(); render();
 }
-function clearVlhGC(day) { if (state.vlhGC) delete state.vlhGC[T.toIso(day)]; save(); render(); }
+function clearVlhGC(day) { if (!linPuo(day)) return; if (state.vlhGC) delete state.vlhGC[T.toIso(day)]; save(); render(); }
 /** Spostamenti dei nomi fatti a mano: state.vlhNomi[iso][ora] = { codice: id persona, oppure 0 = vuota }. */
 const vlhFixed = (day, h) => ((state.vlhNomi || {})[T.toIso(day)] || {})[h] || {};
 function setVlhFixed(day, h, changes) {
+  if (!linPuo(day)) return render();
   const iso = T.toIso(day); state.vlhNomi = state.vlhNomi || {};
   const d = state.vlhNomi[iso] = state.vlhNomi[iso] || {}, o = d[h] = d[h] || {};
   Object.assign(o, changes);
   save(); render();
 }
-function clearVlhNomi(day) { if (state.vlhNomi) delete state.vlhNomi[T.toIso(day)]; save(); render(); }
+function clearVlhNomi(day) { if (!linPuo(day)) return; if (state.vlhNomi) delete state.vlhNomi[T.toIso(day)]; save(); render(); }
 /**
  * Tabelle VLH: si caricano i file VLH aziendali (uno per giorno: LUN.xlsm … DOM.xlsm, foglio "Custom VLH Tables Format B").
  * Si possono caricare anche solo alcuni giorni: gli altri restano come erano. Va bene anche il vecchio file .json.
@@ -3540,9 +3568,11 @@ function addAbsence() {
   const err = document.getElementById('a-error');
   if (!emp || !fromV || !toV || toV < fromV) { err.style.display = 'block'; err.textContent = 'Scegli il dipendente e un periodo valido (la fine non può essere prima dell\'inizio).'; return; }
   state.absences.push({ id: newId(), employeeId: emp, from: T.toDay(fromV), to: T.toDay(toV), type: document.getElementById('a-type').value, note: document.getElementById('a-note').value.trim() });
+  // malattia, infortunio, assente: i turni già fatti in quei giorni restano sul lineare con la X
+  if (['MALATTIA', 'INFORTUNIO', 'ASSENTE'].includes(document.getElementById('a-type').value)) TurniModifiche.barra(state, emp, T.toDay(fromV), T.toDay(toV));
   save(); render();
 }
-function deleteAbsence(id) { state.absences = state.absences.filter((a) => a.id !== id); save(); render(); }
+function deleteAbsence(id) { togliAssenza(id); save(); render(); }
 
 // ================= REGOLE =================
 function renderRegole() {
@@ -4152,7 +4182,7 @@ const storeCode = () => APP_STORE || TurniCloud.uid() || (() => { try { return l
 function renderSync() {
   const el = document.getElementById('sync'); if (!el) return;
   const back = APP_MODE && storeCode() ? `<button onclick="location.href='richieste.html?s=' + encodeURIComponent(storeCode())" title="Torna all'app dei dipendenti">← Dipendenti</button>` : '';
-  if (VISTA) { el.innerHTML = `<button onclick="location.href='richieste.html?s=' + encodeURIComponent(APP_STORE)" title="Torna all'app Edison">← App Edison</button><button onclick="vistaStart()" title="Scarica di nuovo il giornaliero">👁 Sola lettura · 🔄</button>`; return; }
+  if (VISTA) { el.innerHTML = `<button onclick="location.href='richieste.html?s=' + encodeURIComponent(APP_STORE)" title="Torna all'app Edison">← App Edison</button><button onclick="vistaStart()" title="Scarica di nuovo il giornaliero">${lin.stato === 'errore' ? '⚠️ Modifiche non inviate' : lin.stato === 'invio' ? '⏳ Salvataggio…' : lin.fatte ? '☁️ Modifiche salvate' : '🔄 Aggiorna'}</button>`; return; }
   if (!TurniCloud.loggedIn()) { el.innerHTML = back; return; }
   const t = TurniCloud.PROVA ? '🧪 Prova: non si salva online' : { ok: '☁️ Salvato online', saving: '⏳ Salvataggio…', offline: '⚠️ Offline: salvo appena torna la rete', error: '⚠️ Non salvato online', conflict: '⚠️ Scegli quali dati tenere' }[sync.status] || '☁️ Online';
   el.innerHTML = `${back}<button class="${/offline|error|conflict/.test(sync.status) ? 'bad' : ''}" onclick="go('regole')" title="${esc(sync.msg || 'Salvataggio online')}">${t}</button><button class="out" onclick="cloudLogout()" title="Esci dall'area manager su questo dispositivo">Esci</button>`;
@@ -4873,6 +4903,7 @@ async function vistaSend() {
   if (VISTA || ui.stale || !TurniCloud.loggedIn()) return;
   const seq = sync.vistaSeq, done = () => { if (seq === sync.vistaSeq) sync.vistaWait = false; };
   const mgrs = vistaMgrs(); if (!mgrs.length) { done(); return vistaEsito(true); }
+  if (!state.linKey) { state.linKey = randB64(32); save(); } // chiave del registro delle modifiche dei manager
   const data = vistaData(), sig = JSON.stringify(data) + mgrs.map((m) => state.reqCreds[m.id].oid).join();
   if (sig === sync.vistaSig) { done(); return vistaEsito(true); }
   let ok = true;
@@ -4889,7 +4920,7 @@ function vistaEsito(ok) {
   if (!ok && TurniCloud.loggedIn()) { clearTimeout(sync.vistaTimer); sync.vistaTimer = setTimeout(() => vistaPush().catch(() => null), 60000); }
   if (era !== sync.vistaErr && ui.view === 'home' && !ui.locked) { if (modalOpen()) sync.pendingRender = true; else render(); }
 }
-const vistaAvviso = () => (sync.vistaErr && !VISTA ? '<div class="notice warn" id="vista-avviso" style="margin-bottom:12px">⚠️ <b>Lineare e VLH non sono arrivati ai manager</b> che li guardano in sola lettura: vedono ancora la copia di prima. Riprovo da solo ogni minuto. <button class="btn" onclick="vistaPush()">Riprova ora</button></div>' : '');
+const vistaAvviso = () => (sync.vistaErr && !VISTA ? '<div class="notice warn" id="vista-avviso" style="margin-bottom:12px">⚠️ <b>Lineare e VLH non sono arrivati agli altri manager</b>: vedono ancora la copia di prima. Riprovo da solo ogni minuto. <button class="btn" onclick="vistaPush()">Riprova ora</button></div>' : '');
 /** Dopo ogni salvataggio online (raggruppati: 20 secondi dopo l'ultimo); all'apertura del programma dopo 3 secondi. */
 function vistaSoon(ms = 20000) {
   if (VISTA) return;
@@ -4907,11 +4938,153 @@ window.addEventListener('beforeunload', (e) => {
   if (sync.vistaWait) vistaPush().catch(() => null); // intanto parte subito
   e.preventDefault(); e.returnValue = '';
 });
-/** Apre la copia in sola lettura con l'accesso dell'app Edison salvato in questo browser. */
-async function vistaStart() {
+// ---------- modifiche dei manager a lineare e VLH (regole in turni-modifiche.js) ----------
+// lin.coda = modifiche non ancora arrivate online (restano in questo browser finché non partono); lin.foto = il giorno come
+// era all'ultimo salvataggio, per capire cosa è cambiato; state.linCur = quante righe del registro sono già nei dati.
+const lin = { coda: [], foto: {}, sess: null, stato: '', fatte: 0, run: Promise.resolve(), giro: 0 };
+const linGiorni = () => { const t = T.todayDay(); return [t - 1, t, t + 1]; };
+/** Si può cambiare questo giorno? Chi fa gli orari sempre; gli altri manager solo ieri, oggi e domani, se pubblicati. */
+const linPuo = (day) => !VISTA || !!(ui.vista && lin.sess && state.linKey && linGiorni().includes(day) && ui.vista.weeks.includes(T.mondayOf(day)));
+const linCodaKey = () => 'turni-lineare-coda-' + APP_STORE;
+const linTieni = () => { try { if (lin.coda.length) localStorage.setItem(linCodaKey(), JSON.stringify(lin.coda)); else localStorage.removeItem(linCodaKey()); } catch (e) { /* niente */ } };
+const linDopo = (f) => (lin.run = lin.run.then(f, f)); // una cosa alla volta
+function linDiario(st, iso, at, by, txt) { if (txt.length) st.linLog = [...(st.linLog || []), { iso, at, by, txt }].slice(-150); }
+function linFoto() { lin.foto = Object.fromEntries([...linGiorni(), T.todayDay() + 2].map((d) => [d, TurniModifiche.voci(state, d)])); }
+/** Applica una riga del registro ai dati st (con i controlli) e la segna come fatta. true = qualcosa è cambiato. */
+function linApplica(st, iso, d, riga) {
+  st.linCur = { ...(st.linCur || {}), [iso]: ((st.linCur || {})[iso] || 0) + 1 };
+  const m = (st.managers || []).find((x) => String(x.id) === String(d.emp)), day = T.toDay(iso);
+  if (!riga || riga.iso !== iso || !m) return false;
+  const ch = TurniModifiche.controlla(st, riga.ch); if (!Object.keys(ch).length) return false;
+  const txt = TurniModifiche.racconta(st, TurniModifiche.voci(st, day), ch);
+  TurniModifiche.applica(st, day, ch, () => st.nextId++);
+  linDiario(st, iso, d.createdAt, m.id, txt);
+  return true;
+}
+const linUrl = (rid) => { const c = window.TURNI_CLOUD_CONFIG; return `https://firestore.googleapis.com/v1/projects/${c.projectId}/databases/(default)/documents/negozi/${encodeURIComponent(APP_STORE)}/richieste${rid}${rid.includes('?') ? '&' : '?'}key=${c.apiKey}`; };
+/** La riga n del registro di un giorno: { doc, riga } oppure null se non c'è ancora. */
+async function linRiga(st, iso, n) {
+  const r = await fetch(linUrl('/' + await TurniModifiche.indirizzo(st.linKey, iso) + n), { cache: 'no-store' });
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error('lettura');
+  const doc = Object.fromEntries(Object.entries((await r.json()).fields || {}).map(([k, v]) => [k, v.stringValue]));
+  let riga = null; try { riga = await TurniCripto.openSealed(st.linKey, doc); } catch (e) { riga = null; }
+  return { doc, riga };
+}
+async function linLeggi(st, giorni) {
+  let nuovo = false;
+  await Promise.all(giorni.map(async (day) => { const iso = T.toIso(day);
+    for (let i = 0; i < 500; i++) { const x = await linRiga(st, iso, (st.linCur || {})[iso] || 0); if (!x) return; if (linApplica(st, iso, x.doc, x.riga)) nuovo = true; } }));
+  return nuovo;
+}
+/** Le mie modifiche non ancora partite restano sopra a quelle arrivate dagli altri. */
+function linRimetti() { for (const q of lin.coda) TurniModifiche.applica(state, T.toDay(q.iso), TurniModifiche.controlla(state, q.ch), newId); linFoto(); }
+const linDisegna = () => { if (modalOpen()) sync.pendingRender = true; else render(); };
+/** save() dei manager: trova cosa è cambiato in ieri, oggi e domani e lo manda. Il resto non si salva. */
+function linSalva() {
+  if (!ui.vista) return;
+  let n = 0;
+  for (const day of linGiorni()) {
+    if (!linPuo(day)) continue;
+    const prima = lin.foto[day], dopo = TurniModifiche.voci(state, day);
+    if (!prima) { lin.foto[day] = dopo; continue; }
+    const ch = TurniModifiche.differenze(prima, dopo);
+    if (!Object.keys(ch).length) continue;
+    const iso = T.toIso(day);
+    linDiario(state, iso, new Date().toISOString(), +lin.sess.emp, TurniModifiche.racconta(state, prima, ch));
+    lin.foto[day] = dopo; lin.coda.push({ id: randId(), iso, ch }); n++;
+  }
+  if (n) { linTieni(); lin.stato = 'invio'; renderSync(); linDopo(linInvia); }
+}
+async function linInvia() {
+  let altri = false;
+  try {
+    while (lin.coda.length) {
+      const q = lin.coda[0];
+      if (!TurniCloud.PROVA) altri = (await linScrivi(q)) || altri;
+      lin.coda.shift(); linTieni(); lin.fatte++;
+    }
+    lin.stato = '';
+  } catch (e) { lin.stato = 'errore'; }
+  if (altri) linDisegna(); else renderSync();
+}
+/** Aggiunge la riga in fondo al registro. Se il posto è già preso, prima si prende la modifica dell'altro. */
+async function linScrivi(q) {
+  const pre = await TurniModifiche.indirizzo(state.linKey, q.iso); let altri = false;
+  for (let i = 0; i < 100; i++) {
+    const n = (state.linCur || {})[q.iso] || 0;
+    const f = { emp: String(lin.sess.emp), code: lin.sess.code, ...(await TurniCripto.sealWith(state.linKey, { id: q.id, iso: q.iso, ch: q.ch })), createdAt: new Date().toISOString(), status: 'in attesa' };
+    const r = await fetch(linUrl(`?documentId=${pre}${n}`), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: Object.fromEntries(Object.entries(f).map(([k, v]) => [k, { stringValue: v }])) }) });
+    if (r.ok) { state.linCur = { ...(state.linCur || {}), [q.iso]: n + 1 }; return altri; }
+    const x = await linRiga(state, q.iso, n); if (!x) throw new Error('invio');
+    if (x.riga && x.riga.id === q.id) { state.linCur = { ...(state.linCur || {}), [q.iso]: n + 1 }; return altri; } // era già arrivata
+    if (linApplica(state, q.iso, x.doc, x.riga)) { altri = true; linRimetti(); }
+  }
+  throw new Error('invio');
+}
+/** Ogni 45 secondi: modifiche degli altri manager; ogni tanto anche la copia intera (cambi di chi fa gli orari). */
+async function linAggiorna() {
+  if (!ui.vista || !state.linKey) return;
+  try { if (await linLeggi(state, linGiorni())) { linRimetti(); linDisegna(); } } catch (e) { return; }
+  if (lin.coda.length) await linInvia();
+}
+if (VISTA && !TurniCloud.PROVA) {
+  setInterval(() => {
+    const a = document.activeElement;
+    if (document.visibilityState !== 'visible' || !ui.vista || modalOpen() || dragging() || (a && /INPUT|SELECT|TEXTAREA/.test(a.tagName))) return;
+    if (++lin.giro % 6 === 0) vistaStart(true); else linDopo(linAggiorna);
+  }, 45000);
+  window.addEventListener('beforeunload', (e) => { if (lin.coda.length) { e.preventDefault(); e.returnValue = ''; } });
+}
+/** Chi fa gli orari: porta nei turni veri le modifiche dei manager arrivate online (list = richieste, ci sono in mezzo). */
+async function linUnisci(list) {
+  if (!state.linKey) return false;
+  const per = {}; let segnate = false; const txt = [];
+  for (const d of list) { const m = TurniModifiche.RID.exec(d.rid); if (m) (per[m[1]] = per[m[1]] || new Map()).set(+m[3], { ...d, imp: m[2] }); }
+  for (const iso of Object.keys(per).sort()) {
+    const pre = await TurniModifiche.indirizzo(state.linKey, iso);
+    for (;;) {
+      const n = (state.linCur || {})[iso] || 0, d = per[iso].get(n);
+      if (!d || `lin-${iso}-${d.imp}-` !== pre) break;
+      let riga = null; try { riga = await TurniCripto.openSealed(state.linKey, d); } catch (e) { riga = null; }
+      if (((state.linCur || {})[iso] || 0) !== n) continue; // i dati sono stati aggiornati nel frattempo
+      if (linApplica(state, iso, d, riga)) txt.push(...state.linLog[state.linLog.length - 1].txt.map((x) => `${T.shortDate(T.toDay(iso))} · ${x}`));
+      segnate = true;
+    }
+    // registro vecchio e già nei turni: si toglie da online
+    if (!TurniCloud.PROVA && T.toDay(iso) < T.todayDay() - 4) for (const [n, d] of per[iso]) if (n < ((state.linCur || {})[iso] || 0)) TurniCloud.deleteRequest(d.rid).catch(() => null);
+  }
+  if (!segnate) return false;
+  save(); linDisegna();
+  if (txt.length) { document.getElementById('toast').innerHTML = `<div class="bar"><span>✏️ <b>Lineare aggiornato dai manager</b><br>${txt.slice(-3).map(esc).join('<br>')}${txt.length > 3 ? `<br>e altre ${txt.length - 3}` : ''}</span><button onclick="hideToast()">OK</button></div>`; clearTimeout(ui.toastTimer); ui.toastTimer = setTimeout(hideToast, 20000); }
+  return true;
+}
+/** Riquadro accanto al lineare: chi ha cambiato cosa, e quando. */
+function linCard(day) {
+  const l = (state.linLog || []).filter((x) => x.iso === T.toIso(day)).slice().reverse();
+  return l.length ? `<div class="card no-print" id="lin-card"><h3>✏️ Modifiche dei manager (${l.length})</h3>${l.map((x) => { const m = mgrById(x.by); return `<div class="small" style="padding:5px 0;border-top:1px solid var(--line)"><b>${m ? esc(T.fullName(m)) : 'Manager'}</b> <span class="muted">${fmtWhen(x.at)}</span><br>${x.txt.map(esc).join('<br>')}</div>`; }).join('')}</div>` : '';
+}
+/** Mette in turno una persona che quel giorno non c'è (es. chi viene a sostituire un malato). */
+function linAggiungi(day) {
+  if (!linPuo(day)) return;
+  const ctx = T.makeCtx(state, T.mondayOf(day)), on = new Set(ctx.shifts.filter((s) => s.day === day).map((s) => s.employeeId)), mOn = new Set((state.mgrShifts || []).filter((s) => s.day === day).map((s) => s.managerId));
+  const nota = (e) => { const a = T.absenceOn(ctx, e.id, day); return a ? ` (${T.absenceInfo(a.type).label.toLowerCase()})` : e.restDays && T.isRest(e, day) ? ' (riposo)' : ''; };
+  const crew = sortByName(ctx.employees.filter((e) => T.started(e, day) && !on.has(e.id))), mg = sortByName((state.managers || []).filter((m) => m.active !== false && !mOn.has(m.id)));
+  showModal(`<h3>+ Persona in turno</h3><div class="muted">${T.longDate(day)}</div>
+    <div class="form" style="margin-top:12px"><label class="f">Chi viene?<select id="lin-chi"><option value="">— scegli —</option>${crew.map((e) => `<option value="e${e.id}">${esc(T.fullName(e))}${nota(e)}</option>`).join('')}${mg.length ? `<optgroup label="Manager">${mg.map((m) => `<option value="m${m.id}">${esc(T.fullName(m))}${nota(m)}</option>`).join('')}</optgroup>` : ''}</select></label></div>
+    <div class="actions"><button class="btn" onclick="closeModal()">Annulla</button><button class="btn primary" onclick="linAggiungiVai(${day})">Avanti: orario</button></div>`);
+}
+function linAggiungiVai(day) {
+  const v = document.getElementById('lin-chi').value; if (!v) return;
+  if (v[0] === 'm') return openMgrDay(+v.slice(1), day);
+  openDay(+v.slice(1), day); if (!ui.draft.list.length) addDraftShift();
+}
+/** Apre la copia di lineare e VLH con l'accesso dell'app Edison salvato in questo browser. zitto = aggiornamento da solo. */
+function vistaStart(zitto) { return linDopo(() => vistaCarica(zitto === true)); }
+async function vistaCarica(zitto) {
   ui.locked = false; if (!VISTA_VIEWS.includes(ui.view)) ui.view = 'giornaliero';
   const app = document.getElementById('app');
-  const fail = (t) => { document.getElementById('nav').innerHTML = ''; renderBrand(); renderSync();
+  const fail = (t) => { if (zitto && ui.vista) return; document.getElementById('nav').innerHTML = ''; renderBrand(); renderSync();
     app.innerHTML = `<div class="card" style="max-width:520px;margin:40px auto;padding:20px 24px"><h3 style="margin-top:0">📋 Giornaliero e VLH</h3><p>${t}</p><div class="actions"><button class="btn primary" onclick="location.href='richieste.html?s=' + encodeURIComponent(APP_STORE)">Apri l'app Edison</button></div></div>`; };
   if (TurniCloud.PROVA) { // versione di prova: i dati veri si leggono online con l'accesso di chi fa gli orari (niente si scrive)
     if (!TurniCloud.loggedIn()) return fail('Versione di prova: apri prima il programma di prova ed entra come chi fa gli orari, poi torna qui e ricarica la pagina.');
@@ -4926,6 +5099,7 @@ async function vistaStart() {
     finally { TurniCloud.setLastUpdate(last); }
     const v = JSON.parse(JSON.stringify(vistaData()));
     state = TurniData.migrate(v.state); ui.vista = { weeks: v.weeks, from: v.from, at: new Date().toISOString() };
+    state.linKey = state.linKey || 'prova'; lin.sess = { emp: ((state.managers || [])[0] || {}).id }; linFoto();
     return render();
   }
   let sess = null; try { sess = JSON.parse(localStorage.getItem('turni-accesso-' + APP_STORE)); } catch (e) { sess = null; }
@@ -4938,16 +5112,23 @@ async function vistaStart() {
     if (!r.ok) throw new Error();
     const f = (await r.json()).fields || {};
     const v = await TurniCripto.openSealed(sess.key, { box: f.box.stringValue, iv: f.iv.stringValue });
-    state = TurniData.migrate(v.state);
+    const nuovo = TurniData.migrate(v.state), t = T.todayDay();
+    // modifiche dei manager non ancora passate da chi fa gli orari (ultimi giorni compresi)
+    if (nuovo.linKey) await linLeggi(nuovo, [-7, -6, -5, -4, -3, -2, -1, 0, 1].map((k) => t + k));
+    if (zitto && dragging()) return;
+    state = nuovo; lin.sess = sess;
+    if (!ui.vista) { try { lin.coda = JSON.parse(localStorage.getItem(linCodaKey())) || []; } catch (e) { lin.coda = []; } }
     ui.vista = { weeks: v.weeks || [], from: v.from, at: f.at && f.at.stringValue };
-    render();
-  } catch (e) { fail('Non riesco a caricare il giornaliero (connessione?). Riprova tra poco.'); }
+    linRimetti();
+    if (zitto) linDisegna(); else render();
+  } catch (e) { return fail('Non riesco a caricare il giornaliero (connessione?). Riprova tra poco.'); }
+  if (lin.coda.length && state.linKey) await linInvia();
 }
-/** Riga in alto nella sola lettura: da quando è aggiornato e se il giorno scelto non è pubblicato. */
+/** Riga in alto per i manager: cosa si può fare in questo giorno, e se non è pubblicato. */
 function vistaNotice() {
   const v = ui.vista || { weeks: [] }, ws = T.mondayOf(ui.day), past = v.from != null && ui.day < (v.weeks[0] ?? T.mondayOf(T.todayDay()) - 7) && ui.day >= v.from;
   const missing = !v.weeks.includes(ws) && !past;
-  return `<div class="notice ${missing ? 'warn' : 'info'} no-print" style="margin-bottom:12px">👁 <b>Sola lettura</b>: puoi guardare e stampare lineare e VLH; le modifiche si fanno solo da chi prepara gli orari.${v.at ? ` Aggiornato il ${fmtWhen(v.at)}.` : ''}
+  return `<div class="notice ${missing ? 'warn' : 'info'} no-print" style="margin-bottom:12px">${linPuo(ui.day) ? '✏️ <b>Puoi modificare questo giorno</b>: allunghi, cambi, malati e VLH. Le modifiche arrivano agli altri manager e a chi prepara gli orari.' : '👁 <b>Sola lettura</b>: qui puoi guardare e stampare. Si possono modificare solo ieri, oggi e domani.'}${v.at ? ` <span class="muted">Orari del ${fmtWhen(v.at)}.</span>` : ''}
     ${missing ? `<br><b>La settimana del ${T.itDate(ws)} non è ancora pubblicata</b>: qui non ci sono i suoi turni.` : ''}</div>`;
 }
 // Chi deve ancora ricevere il suo orario: si segna in questo browser PRIMA di mandare e si toglie quando è arrivato. Se la
@@ -5036,10 +5217,11 @@ async function checkInbox(notify) {
     await upgradeCreds();
     if (!ui.credsChecked) { ui.credsChecked = true; checkChangedPasswords(); }
     const list = await TurniCloud.listRequests();
+    if (!modalOpen() && !dragging()) await linUnisci(list);
     const known = new Set((state.requests || []).map((q) => q.rid));
     const fresh = [];
     for (const d of list) {
-      if (known.has(d.rid)) continue;
+      if (known.has(d.rid) || d.rid.startsWith('lin-')) continue;
       let x;
       try { x = await TurniCripto.openWith(state.reqKeys.priv, d); } catch (e) { continue; }
       const e = personById(+d.emp);

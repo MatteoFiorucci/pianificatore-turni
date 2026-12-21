@@ -26,7 +26,9 @@
 
   function dati(day) {
     const ctx = T.makeCtx(state, T.mondayOf(day));
-    const all = ctx.shifts.filter((s) => s.day === day && ctx.byId.has(s.employeeId)).sort((a, b) => a.start - b.start || a.end - b.end);
+    // malati e assenti: il turno resta scritto con la X sopra e non conta nelle ore (s.x = motivo)
+    const barr = window.TurniModifiche ? window.TurniModifiche.barrati(state, day) : [];
+    const all = ctx.shifts.filter((s) => s.day === day && ctx.byId.has(s.employeeId)).concat(barr.filter((s) => s.managerId == null && ctx.byId.has(s.employeeId))).sort((a, b) => a.start - b.start || a.end - b.end);
     const typ = (s) => ctx.byId.get(s.employeeId).type;
     const hosp = all.filter((s) => !s.doppio && typ(s) === 'HOSPITALITY');
     const crew = all.filter((s) => !s.doppio && typ(s) === 'CREW');
@@ -41,7 +43,7 @@
     const riposi = [...mgrsAct.filter((m) => !mgrOn.has(m.id) && !T.absenceOn(ctx, m.id, day)), ...ctx.employees.filter((e) => T.started(e, day) && T.isRest(e, day) && !all.some((s) => s.employeeId === e.id))];
     const assenze = [...mgrAss, ...ctx.employees.map((e) => ({ e, a: T.absenceOn(ctx, e.id, day) })).filter((x) => x.a && x.a.type !== 'CHIUSURA')];
     // manager: calendario a parte (state.mgrShifts)
-    const mg = (state.mgrShifts || []).filter((s) => s.day === day).map((s) => ({ s, m: (state.managers || []).find((x) => x.id === s.managerId) })).filter((x) => x.m)
+    const mg = (state.mgrShifts || []).filter((s) => s.day === day).concat(barr.filter((s) => s.managerId != null)).map((s) => ({ s, m: (state.managers || []).find((x) => x.id === s.managerId) })).filter((x) => x.m)
       .sort((a, b) => a.s.start - b.s.start || a.s.end - b.s.end);
     return { ctx, hosp, crewRows, doppi, riposi, assenze, all, mg };
   }
@@ -109,7 +111,11 @@
         t(X_T1 + 3.25, ty, fmt(s.start), { fs: 1.55, a: 'middle' }); t(X_T2 + 3.25, ty, fmt(s.end), { fs: 1.55, a: 'middle' });
         const a = Math.max(-1, (s.start - 300) / 15), b = Math.min(97, (s.end - 300) / 15);
         // come sul foglio di carta: la barra riempie tutte le caselle, da linea a linea
-        out.splice(gridAt, 0, `<rect x="${X_G + a * QW}" y="${yy}" width="${(b - a) * QW}" height="${RH}" fill="${col}"/>`);
+        out.splice(gridAt, 0, `<rect x="${X_G + a * QW}" y="${yy}" width="${(b - a) * QW}" height="${RH}" fill="${s.x ? '#e4e4e4' : col}"/>`);
+        if (s.x) { // la X su tutto il turno, come a penna, e il nome barrato
+          l(X_G + a * QW, yy, X_G + b * QW, yy + RH, '#000', 0.45); l(X_G + a * QW, yy + RH, X_G + b * QW, yy, '#000', 0.45);
+          l(X_NAME + 0.5, yy + RH / 2, X_GS - 0.6, yy + RH / 2, '#000', 0.25);
+        }
       });
       return y + n * RH;
     };
@@ -158,8 +164,9 @@
     const yD = y; y = section(y, 'DOPPI TURNI', nD, d.doppi) + 2.5;
 
     // ore per fascia oraria (manager e VLH non si contano)
-    const hosp = d.hosp, crew = d.crewRows.filter(Boolean), dop = d.doppi;
-    const mgS = d.mg.map((x) => x.s);
+    const viene = (s) => s && !s.x;
+    const hosp = d.hosp.filter(viene), crew = d.crewRows.filter(viene), dop = d.doppi.filter(viene);
+    const mgS = d.mg.map((x) => x.s).filter(viene);
     const rowsT = [['ORE MANAGER', mgS.length ? mgS : null], ['ORE HOSPITALITY', hosp], ['ORE CREW', crew], ['ORE DOPPI TURNI', dop], ['Totali', mgS.concat(hosp, crew, dop)]];
     rowsT.forEach(([lab, list], i) => {
       const yy = y + i * 2.6, bold = lab === 'Totali';
@@ -178,7 +185,7 @@
     const row0 = (yS) => yS + 5;
     box(row0(yM), nM, 'CAMBI TURNO / ASSENZE');
     // 104 e malattie vanno qui (nome | motivo), non tra le ferie
-    const IN_ASS = ['P104', 'MALATTIA'], cw = (RW - 3.2) / 2;
+    const IN_ASS = ['P104', 'MALATTIA', 'ASSENTE'], cw = (RW - 3.2) / 2;
     d.assenze.filter((x) => IN_ASS.includes(x.a.type)).map((x) => [name(x.e), T.absenceInfo(x.a.type).label])
       .sort((a, b) => a[0].localeCompare(b[0], 'it')).slice(0, nM).forEach(([n, why], i) => {
         const yy = row0(yM) + i * RH;
