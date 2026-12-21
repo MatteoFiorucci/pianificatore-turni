@@ -579,21 +579,21 @@
 <div id="modal"></div>
 <div id="toast" class="no-print"></div>
 
-<script src="icone.js?v=202612210015"></script>
-<script src="turni-storico.js?v=202612210015"></script>
-<script src="turni-core.js?v=202612210015"></script>
-<script src="turni-manager.js?v=202612210015"></script>
-<script src="turni-vlh.js?v=202612210015"></script>
+<script src="icone.js?v=202612210132"></script>
+<script src="turni-storico.js?v=202612210132"></script>
+<script src="turni-core.js?v=202612210132"></script>
+<script src="turni-manager.js?v=202612210132"></script>
+<script src="turni-vlh.js?v=202612210132"></script>
 <!-- file con i dati reali del personale: esiste solo sul computer del manager, online non c'è (e l'app parte vuota) -->
 <script src="privato/turni-privato.js" onerror="this.remove()"></script>
-<script src="turni-data.js?v=202612210015"></script>
-<script src="turni-cloud-config.js?v=202612210015"></script>
-<script src="turni-cloud.js?v=202612210015"></script>
-<script src="turni-cripto.js?v=202612210015"></script>
-<script src="riepilogo.js?v=202612210015"></script>
-<script src="importa-personale.js?v=202612210015"></script>
-<script src="turni-sb.js?v=202612210015"></script>
-<script src="lineare-ufficiale.js?v=202612210015"></script>
+<script src="turni-data.js?v=202612210132"></script>
+<script src="turni-cloud-config.js?v=202612210132"></script>
+<script src="turni-cloud.js?v=202612210132"></script>
+<script src="turni-cripto.js?v=202612210132"></script>
+<script src="riepilogo.js?v=202612210132"></script>
+<script src="importa-personale.js?v=202612210132"></script>
+<script src="turni-sb.js?v=202612210132"></script>
+<script src="lineare-ufficiale.js?v=202612210132"></script>
 <script>
 'use strict';
 const T = window.Turni;
@@ -636,14 +636,17 @@ const timeLabel = (t) => (t === 1440 ? '24:00' : t > 1440 ? `${T.fmtTime(t)} (no
 
 // ---------- stato (salvato nel browser) ----------
 let storageOk = true;
-let state = loadState();
+// ?vista=1: giornaliero e VLH in sola lettura per i manager senza la password del locale (dall'app Edison)
+const VISTA = new URLSearchParams(location.search).get('vista') === '1' && !!new URLSearchParams(location.search).get('s');
+const VISTA_VIEWS = ['giornaliero', 'vlh'];
+let state = VISTA ? TurniData.emptyState() : loadState();
 const ui = { view: 'home', ws: T.mondayOf(T.todayDay()), day: T.todayDay(), type: 'CREW', deleteMode: false, selected: new Set(), draft: null };
 // Aperta dall'app Edison (sezione Manager, ?s = locale) o installata: finché non si entra con la password
 // dei manager non si vede niente (né menu né dati), solo la schermata di accesso, che non si può chiudere.
 const APP_STORE = new URLSearchParams(location.search).get('s');
 const APP_MODE = !!APP_STORE || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
-if (APP_STORE && TurniCloud.loggedIn() && TurniCloud.uid() !== APP_STORE) TurniCloud.logout(); // link di un altro locale: si rientra
-ui.locked = APP_MODE && TurniCloud.configured() && !TurniCloud.loggedIn();
+if (!VISTA && APP_STORE && TurniCloud.loggedIn() && TurniCloud.uid() !== APP_STORE) TurniCloud.logout(); // link di un altro locale: si rientra
+ui.locked = !VISTA && APP_MODE && TurniCloud.configured() && !TurniCloud.loggedIn();
 
 // Se il browser non permette di salvare (es. navigazione privata) l'app funziona lo stesso, ma senza memoria.
 // 'turni-proprietario' = account a cui appartengono i dati salvati nel browser (scritto per esteso: loadState gira prima di qui)
@@ -657,6 +660,7 @@ function loadState() {
   return TurniData.sampleState();
 }
 function saveLocal() {
+  if (VISTA) return; // sola lettura: niente si salva
   if (TurniCloud.otherStore && TurniCloud.otherStore()) { staleTab(); return; } // un'altra scheda ha cambiato locale
   try {
     window.localStorage.setItem(KEY, JSON.stringify(state)); storageOk = true;
@@ -679,7 +683,7 @@ function staleTab() {
 }
 window.addEventListener('storage', (e) => { if ((e.key === 'turni-cloud-v1' || e.key === null) && TurniCloud.otherStore && TurniCloud.otherStore()) staleTab(); });
 /** Ogni modifica: salva nel browser e (se collegato) anche online, pochi secondi dopo. */
-function save() { saveLocal(); cloudTouch(); }
+function save() { if (VISTA) return; saveLocal(); cloudTouch(); }
 const newId = () => state.nextId++;
 const empById = (id) => state.employees.find((e) => e.id === id);
 const mgrById = (id) => (state.managers || []).find((m) => m.id === id);
@@ -748,7 +752,7 @@ const INFO = {
 /** Pulsante ⓘ: apre la spiegazione in una finestrella. */
 const ib = (key) => (INFO[key] ? `<button type="button" class="ib" title="Spiegazione" aria-label="Spiegazione" onclick="event.preventDefault();event.stopPropagation();showInfo('${key}')">i</button>` : '');
 function showInfo(key) { const [t, h] = INFO[key]; showModal(`<h3>ⓘ ${t}</h3><p style="line-height:1.55">${h}</p><div class="actions"><button class="btn primary" onclick="closeModal()">Ho capito</button></div>`); }
-function go(view) { ui.view = view; ui.deleteMode = false; ui.selected.clear(); render(); }
+function go(view) { if (VISTA && !VISTA_VIEWS.includes(view)) view = 'giornaliero'; ui.view = view; ui.deleteMode = false; ui.selected.clear(); render(); }
 // Telefono e tablet (schermo touch, senza mouse): solo il lineare, il VLH e le richieste; il resto si fa dal PC.
 const COMPACT = !!(window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches);
 const compactOn = () => COMPACT && !ui.showAll;
@@ -805,20 +809,21 @@ function render() {
   if (compactOn() && !COMPACT_VIEWS.includes(ui.view)) ui.view = 'giornaliero';
   document.body.classList.toggle('side', sideOn());
   document.getElementById('nav').innerHTML = NAV.map(([g, items]) => {
-    const list = items.filter(([k]) => !compactOn() || COMPACT_VIEWS.includes(k));
+    const list = items.filter(([k]) => (!compactOn() || COMPACT_VIEWS.includes(k)) && (!VISTA || k === 'giornaliero'));
     if (!list.length) return '';
     return (g ? `<div class="grp">${g}</div>` : '') + list.map(([k, l]) => `<button class="${ui.view === k || (k === 'personale' && isPeople(ui.view)) || groupOf(ui.view) === k ? 'active' : ''}" onclick="go('${k}')"><span class="ic">${icon(k)}</span>${l}${k === 'richieste' && pending ? ` <span class="badge">${pending}</span>` : ''}</button>`).join('');
-  }).join('') + (compactOn() ? '' : `<button class="tourbtn" onclick="startTour()"><span class="ic">${icon('info')}</span>Tour dell'app</button>`);
+  }).join('') + (compactOn() || VISTA ? '' : `<button class="tourbtn" onclick="startTour()"><span class="ic">${icon('info')}</span>Tour dell'app</button>`);
   const views = { home: renderHome, turni: renderTurni, giornaliero: renderGiornaliero, vlh: renderVLH, previsioni: renderPrevisioni, personale: renderPersonale, formazione: renderFormazione, aperture: renderAperture, doppi: renderDoppi, ferie: renderFerie, richieste: renderRichieste, regole: renderRegole, store: renderStore };
   const viewHtml = { html: views[ui.view]() };
   document.getElementById('app').innerHTML =
-    (TurniCloud.PROVA ? '<div class="notice warn" style="margin-bottom:12px">🧪 <b>Versione di prova</b> (sul computer): vedi i tuoi dati veri, ma le modifiche <b>non vengono salvate online</b> e i dipendenti non vedono niente.</div>' : '') +
+    (VISTA ? vistaNotice() : '') +
+    (TurniCloud.PROVA && !VISTA ? '<div class="notice warn" style="margin-bottom:12px">🧪 <b>Versione di prova</b> (sul computer): vedi i tuoi dati veri, ma le modifiche <b>non vengono salvate online</b> e i dipendenti non vedono niente. <a href="index.html?s=' + encodeURIComponent(TurniCloud.uid() || 'prova') + '&vista=1" target="_blank">👁 Prova la sola lettura dei manager</a></div>' : '') +
     (storageOk ? '' : '<div class="notice warn" style="margin-bottom:12px">Questo browser non permette di salvare: le modifiche si perdono chiudendo la pagina. Prova ad aprirla con Safari o Chrome, non in navigazione privata.</div>') +
     pageHead(viewHtml) +
     (groupOf(ui.view) ? `<div class="seg ptabs">${GROUPS[groupOf(ui.view)].map(([k, l]) => `<button class="${ui.view === k ? 'on' : ''}" onclick="go('${k}')">${l}</button>`).join('')}</div>` : '') +
     (isPeople(ui.view) ? `<div class="seg ptabs">${PEOPLE.map(([k, l]) => `<button class="${ui.view === k ? 'on' : ''}" onclick="go('${k}')">${l}</button>`).join('')}</div>` : '') +
     viewHtml.html +
-    (COMPACT ? `<p class="small muted" style="text-align:center;margin:24px 0 0">${compactOn() ? 'Su telefono e tablet ci sono solo Giornaliero, VLH e Richieste: la generazione dei turni e le altre sezioni si usano dal PC. <button class="link" onclick="setShowAll(true)">Mostra comunque tutte le sezioni</button>' : '<button class="link" onclick="setShowAll(false)">Torna alla versione per telefono e tablet</button>'}</p>` : '');
+    (COMPACT && !VISTA ? `<p class="small muted" style="text-align:center;margin:24px 0 0">${compactOn() ? 'Su telefono e tablet ci sono solo Giornaliero, VLH e Richieste: la generazione dei turni e le altre sezioni si usano dal PC. <button class="link" onclick="setShowAll(true)">Mostra comunque tutte le sezioni</button>' : '<button class="link" onclick="setShowAll(false)">Torna alla versione per telefono e tablet</button>'}</p>` : '');
   setHeaderHeight();
   if (ui.view === 'home' && ui.homeEdit) homeDragInit();
 }
@@ -2062,7 +2067,7 @@ function renderGiornaliero() {
     ['Crew', day_.filter((s) => !s.doppio && typeOf(s) === 'CREW')],
     ['Doppi turni', day_.filter((s) => s.doppio)],
   ];
-  const editing = !!ui.dragEdit, byArea = ui.groupBy === 'area';
+  const editing = !!ui.dragEdit && !VISTA, byArea = ui.groupBy === 'area';
   if (editing) day_.forEach((s) => { if (s.id == null) s.id = newId(); });
   // vista per area: una fascia per postazione (trascinando una barra in un'altra fascia si cambia area)
   const AREAS = [...T.CREW_STATIONS.map((st) => [st, T.STATIONS[st].label]), ['HOSPITALITY', 'Hospitality']];
@@ -2073,9 +2078,9 @@ function renderGiornaliero() {
     const e = ctx.byId.get(s.employeeId);
     const lim = T.limitOf(ctx, e.id, day);
     const tip = `${T.fullName(e)} · ${T.fmtTime(s.start)}–${T.fmtTime(s.end)} · ${T.STATIONS[s.station].label}${s.doppio ? ' · doppio' : ''}${s.aff ? ' · affiancamento (formazione)' : ''}${lim ? ` · richiesta accettata: ${lim.label}` : ''}`;
-    return `<div class="lrow ${editing ? '' : 'click'}" ${editing ? `data-rsid="${s.id}"` : `onclick="openDay(${e.id},${day})"`} title="${esc(tip)}">
+    return `<div class="lrow ${editing || VISTA ? '' : 'click'}" ${editing ? `data-rsid="${s.id}"` : VISTA ? '' : `onclick="openDay(${e.id},${day})"`} title="${esc(tip)}">
       <div class="lpos">${T.STATIONS[s.station].short}</div>
-      <div class="lname">${bad.has(e.id) ? '<span class="pdot" style="color:var(--err-ink)" title="Ha un problema: vedi a destra">● </span>' : ''}${esc(T.fullName(e))}${T.isTrainee(e, day) || s.aff ? ' 🎓' : ''}${lim ? ` <span class="reqtag" title="Richiesta accettata: ${esc(lim.label)}">richiesta</span>` : ''}</div>
+      <div class="lname">${bad.has(e.id) && !VISTA ? '<span class="pdot" style="color:var(--err-ink)" title="Ha un problema: vedi a destra">● </span>' : ''}${esc(T.fullName(e))}${T.isTrainee(e, day) || s.aff ? ' 🎓' : ''}${lim ? ` <span class="reqtag" title="Richiesta accettata: ${esc(lim.label)}">richiesta</span>` : ''}</div>
       <div class="ltime" data-t="a">${T.fmtTime(s.start)}</div><div class="ltime" data-t="b">${T.fmtTime(s.end)}</div>
       <div class="ltrack" style="${grid}"><div class="lbar st-${s.station}${editing ? ' drag' : ''}" ${editing ? `data-sid="${s.id}" onpointerdown="dragStart(event)"` : ''} style="left:${pct(s.start)};width:${(((s.end - s.start) / span) * 100).toFixed(3)}%"><span class="lbl">${T.STATIONS[s.station].short}</span>${editing ? '<span class="hl"></span><span class="hr"></span>' : ''}</div></div>
     </div>`;
@@ -2086,7 +2091,7 @@ function renderGiornaliero() {
   // manager (calendario a parte): sempre in cima
   const mDay = (state.mgrShifts || []).filter((x) => x.day === day && mgrById(x.managerId)).sort((a, b) => a.start - b.start || a.end - b.end);
   if (editing) mDay.forEach((x) => { if (x.id == null) x.id = newId(); });
-  const mRow = (x) => { const m = mgrById(x.managerId); return `<div class="lrow ${editing ? '' : 'click'}" ${editing ? `data-rmsid="${x.id}"` : `onclick="openMgrDay(${m.id},${day})"`} title="${esc(T.fullName(m))} · ${T.fmtTime(x.start)}–${T.fmtTime(x.end)}">
+  const mRow = (x) => { const m = mgrById(x.managerId); return `<div class="lrow ${editing || VISTA ? '' : 'click'}" ${editing ? `data-rmsid="${x.id}"` : VISTA ? '' : `onclick="openMgrDay(${m.id},${day})"`} title="${esc(T.fullName(m))} · ${T.fmtTime(x.start)}–${T.fmtTime(x.end)}">
       <div class="lpos">${MROLE[mRoleOf(x)]}</div><div class="lname">${esc(T.fullName(m))}</div>
       <div class="ltime" data-t="a">${T.fmtTime(x.start)}</div><div class="ltime" data-t="b">${T.fmtTime(x.end)}</div>
       <div class="ltrack" style="${grid}"><div class="lbar st-MANAGER${editing ? ' drag' : ''}" ${editing ? `data-msid="${x.id}" onpointerdown="mDragStart(event)"` : ''} style="left:${pct(x.start)};width:${(((x.end - x.start) / span) * 100).toFixed(3)}%"><span class="lbl">${MROLE[mRoleOf(x)]}</span>${editing ? '<span class="hl"></span><span class="hr"></span>' : ''}</div></div></div>`; };
@@ -2138,9 +2143,9 @@ function renderGiornaliero() {
     <button class="btn" onclick="ui.day=T.todayDay();render()">Oggi</button>
     <input type="date" value="${T.toIso(day)}" onchange="if(this.value){ui.day=T.toDay(this.value);render()}">
     <div class="seg"><button class="${byArea ? '' : 'on'}" onclick="ui.groupBy='ruolo';render()">Per ruolo</button><button class="${byArea ? 'on' : ''}" onclick="ui.groupBy='area';render()">Per area</button></div>
-    <button class="btn ${editing ? 'primary' : ''}" onclick="ui.dragEdit=!ui.dragEdit;render()" title="Sposta e allunga i turni trascinandoli (anche con il dito sul tablet)">${editing ? '✓ Fine modifica' : '✋ Modifica trascinando'}</button>
+    ${VISTA ? '' : `<button class="btn ${editing ? 'primary' : ''}" onclick="ui.dragEdit=!ui.dragEdit;render()" title="Sposta e allunga i turni trascinandoli (anche con il dito sul tablet)">${editing ? '✓ Fine modifica' : '✋ Modifica trascinando'}</button>`}
     <div class="spacer"></div>
-    ${compactOn() ? '' : `<button class="btn" onclick="ui.ws=T.mondayOf(ui.day);go('turni')">Vai alla settimana</button>
+    ${compactOn() ? '' : `${VISTA ? '' : `<button class="btn" onclick="ui.ws=T.mondayOf(ui.day);go('turni')">Vai alla settimana</button>`}
     <button class="btn primary" onclick="window.print()">🖨 Stampa</button>`}
   </div>
   <div class="daily">
@@ -2151,7 +2156,7 @@ function renderGiornaliero() {
       ${body}${counts}
       <div class="legend" style="margin-top:10px">${legend}</div>
       ${editing ? `<p class="notice info no-print" style="margin:10px 0 0">✋ <b>Modifica trascinando:</b> a destra/sinistra sposti il turno, dai bordi lo allunghi o accorci (scatti di 15 minuti). <b>In alto/basso:</b> lasciala sulla riga di un'altra persona per <b>scambiare</b> i turni, oppure su un'area della striscia che compare in alto per <b>cambiare area</b>. Tocca una barra senza trascinarla per aprire il turno.</p>` : ''}
-      <p class="small muted no-print">Clicca una riga per modificare il turno. I numeri in fondo sono le ore lavorate in ogni fascia oraria (es. 2 persone per mezz'ora = 1).</p>
+      <p class="small muted no-print">${VISTA ? '' : 'Clicca una riga per modificare il turno. '}I numeri in fondo sono le ore lavorate in ogni fascia oraria (es. 2 persone per mezz'ora = 1).</p>
     </div>
     <div class="dayside">
       ${(() => { const fd = T.forecastDay((state.forecasts || {})[T.mondayOf(day)], T.dow(day) - 1);
@@ -2161,7 +2166,7 @@ function renderGiornaliero() {
       <div class="card print-hide"><h3>Coperture</h3><ul style="list-style:none;padding:0">${cov || '<li class="muted">Nessuna fascia</li>'}</ul></div>
       <div class="card"><h3>Riposi (${resting.length})</h3><ul>${resting.map((e) => `<li>${esc(T.fullName(e))}</li>`).join('') || '<li class="muted">nessuno</li>'}</ul></div>
       <div class="card"><h3>Ferie, malattie e assenze (${away.length})</h3><ul>${away.map((x) => `<li>${esc(T.fullName(x.e))} <span class="muted small">${T.absenceInfo(x.a.type).label}</span></li>`).join('') || '<li class="muted">nessuno</li>'}</ul></div>
-      <div class="card no-print"><h3>Problemi del giorno (${vs.length})</h3>${vs.map((v) => `<div class="prob"><span class="dot ${v.sev}"></span><div class="small">${esc(v.msg)}</div></div>`).join('') || '<p class="muted small">Nessuno</p>'}</div>
+      ${VISTA ? '' : `<div class="card no-print"><h3>Problemi del giorno (${vs.length})</h3>${vs.map((v) => `<div class="prob"><span class="dot ${v.sev}"></span><div class="small">${esc(v.msg)}</div></div>`).join('') || '<p class="muted small">Nessuno</p>'}</div>`}
     </div>
   </div>`;
 }
@@ -2285,17 +2290,18 @@ function renderVLH() {
     <label class="small"><input type="checkbox" ${ui.vlhNomi !== false ? 'checked' : ''} onchange="ui.vlhNomi=this.checked;render()"> Proponi i nomi</label>
     <div class="spacer"></div>
 
-    ${state.vlh && state.vlh.giorni ? vlhUploadBtn('Aggiorna VLH') : ''}
+    ${state.vlh && state.vlh.giorni && !VISTA ? vlhUploadBtn('Aggiorna VLH') : ''}
     <button class="btn primary" onclick="window.print()">🖨 Stampa</button>
   </div>`;
+  if (VISTA && (!state.vlh || !state.vlh.giorni)) return nav + '<div class="card" style="padding:16px 20px"><h3 style="margin-top:0">Tabelle VLH non caricate</h3><p style="margin-bottom:0">Senza le tabelle la VLH non si può calcolare. Chiedi a chi prepara gli orari di caricarle: poi qui compare da sola.</p></div>';
   if (!state.vlh || !state.vlh.giorni) {
-    return nav + `<div class="card"><h3>Tabelle VLH non caricate</h3>
+    return nav + `<div class="card" style="padding:16px 20px"><h3 style="margin-top:0">Tabelle VLH non caricate</h3>
       <p>Carica i <b>file VLH del locale</b>, uno per giorno della settimana (es. LUN.xlsm, MART.xlsm … DOM.xlsm): selezionali tutti insieme. L'app legge le postazioni e da quanti clienti si aprono (foglio "Custom VLH Tables Format B"). I file restano sul tuo computer.</p>
       ${vlhUploadBtn('Carica i file VLH')}</div>`;
   }
   const ctx = T.makeCtx(state, T.mondayOf(day));
   const shifts = ctx.shifts.filter((s) => s.day === day && ctx.byId.has(s.employeeId));
-  const genNote = vlhGenNote(day);
+  const genNote = VISTA ? '' : vlhGenNote(day);
   // in turno nell'ora h: crew e hospitality (doppi compresi) presenti almeno mezz'ora
   const people = (h) => shifts.filter((s) => Math.min(s.end, (h + 1) * 60) - Math.max(s.start, h * 60) >= 30)
     .map((s) => ({ id: s.employeeId, station: s.station, trainings: ctx.byId.get(s.employeeId).trainings || [], name: ctx.byId.get(s.employeeId).lastName || T.fullName(ctx.byId.get(s.employeeId)) }));
@@ -4145,6 +4151,7 @@ const storeCode = () => APP_STORE || TurniCloud.uid() || (() => { try { return l
 function renderSync() {
   const el = document.getElementById('sync'); if (!el) return;
   const back = APP_MODE && storeCode() ? `<button onclick="location.href='richieste.html?s=' + encodeURIComponent(storeCode())" title="Torna all'app dei dipendenti">← Dipendenti</button>` : '';
+  if (VISTA) { el.innerHTML = `<button onclick="location.href='richieste.html?s=' + encodeURIComponent(APP_STORE)" title="Torna all'app Edison">← App Edison</button><button onclick="vistaStart()" title="Scarica di nuovo il giornaliero">👁 Sola lettura · 🔄</button>`; return; }
   if (!TurniCloud.loggedIn()) { el.innerHTML = back; return; }
   const t = TurniCloud.PROVA ? '🧪 Prova: non si salva online' : { ok: '☁️ Salvato online', saving: '⏳ Salvataggio…', offline: '⚠️ Offline: salvo appena torna la rete', error: '⚠️ Non salvato online', conflict: '⚠️ Scegli quali dati tenere' }[sync.status] || '☁️ Online';
   el.innerHTML = `${back}<button class="${/offline|error|conflict/.test(sync.status) ? 'bad' : ''}" onclick="go('regole')" title="${esc(sync.msg || 'Salvataggio online')}">${t}</button><button class="out" onclick="cloudLogout()" title="Esci dall'area manager su questo dispositivo">Esci</button>`;
@@ -4156,14 +4163,14 @@ function cloudTouch() {
 }
 /** Invia i dati online. base: vedi TurniCloud.push (undefined = ultima versione nota). */
 async function cloudPush(base) {
-  if (!TurniCloud.loggedIn()) return;
+  if (VISTA || !TurniCloud.loggedIn()) return;
   clearTimeout(sync.timer);
   if (sync.busy) { sync.timer = setTimeout(() => cloudPush(base), 800); return; }
   if (base === undefined && !TurniCloud.session().dirty) { setSync('ok'); return; }
   sync.busy = true; const seq = sync.seq; setSync('saving');
   try {
     await TurniCloud.push(state, base);
-    if (seq === sync.seq) { TurniCloud.setDirty(false); setSync('ok'); }
+    if (seq === sync.seq) { TurniCloud.setDirty(false); setSync('ok'); vistaSoon(); }
     else sync.timer = setTimeout(() => cloudPush(), 800); // altre modifiche nel frattempo
   } catch (e) { cloudError(e); } finally { sync.busy = false; }
 }
@@ -4176,6 +4183,7 @@ function cloudError(e) {
 }
 /** Prende i dati online se sono cambiati (salvati da un altro dispositivo). */
 async function cloudPull() {
+  if (VISTA) return;
   if (!TurniCloud.loggedIn() || sync.busy) return;
   if (TurniCloud.session().dirty) return cloudPush();
   sync.busy = true;
@@ -4772,6 +4780,82 @@ async function msgDelete(id) {
   state.messaggi = state.messaggi.filter((x) => x.id !== id); save(); render();
   await pushOrari(msgPeople(m.a).map((p) => p.id));
 }
+// ---------- giornaliero e VLH in sola lettura per i manager (dall'app Edison, senza la password del locale) ----------
+// Chi ha la password (chi fa gli orari) manda online, per ogni manager con l'accesso all'app, una copia dei dati che servono
+// a lineare e VLH delle settimane pubblicate, cifrata con la chiave personale del manager: negozi/{uid}/orari/{oid}v.
+// Il manager la apre da index.html?s=…&vista=1: si vede e si stampa, ma niente si salva.
+const VISTA_NO = ['reqCreds', 'reqKeys', 'reqCodes', 'requests', 'publishedWeeks', 'messaggi', 'ntfyTopic', 'loginPublished', 'reqRulePublished', 'reqListPushed', 'sbArch', 'csat'];
+function vistaData() {
+  const from = T.mondayOf(T.todayDay()) - 7;
+  const weeks = Object.keys(state.publishedWeeks || {}).map(Number).filter((w) => w >= from).sort((a, b) => a - b);
+  // settimane pubblicate (da quella scorsa in poi) + le 5 settimane prima, che servono ai controlli (riposi, medie)
+  const keep = (d) => (d < from ? d >= from - 35 : weeks.includes(T.mondayOf(d)));
+  const st = {};
+  for (const [k, v] of Object.entries(state)) if (!VISTA_NO.includes(k)) st[k] = v;
+  st.shifts = state.shifts.filter((x) => keep(x.day));
+  st.mgrShifts = (state.mgrShifts || []).filter((x) => keep(x.day));
+  st.forecasts = Object.fromEntries(Object.entries(state.forecasts || {}).filter(([w]) => +w >= from - 35 && keep(+w)));
+  return { weeks, from: from - 35, state: st };
+}
+const vistaMgrs = () => (state.managers || []).filter((m) => m.active !== false && (m.endDate == null || m.endDate >= T.todayDay()) && state.reqCreds && state.reqCreds[m.id] && state.reqCreds[m.id].k && state.reqCreds[m.id].oid);
+/** Manda la copia aggiornata ai manager (solo se è cambiata). */
+async function vistaPush() {
+  if (VISTA || !TurniCloud.loggedIn()) return;
+  const mgrs = vistaMgrs(); if (!mgrs.length) return;
+  const data = vistaData(), sig = JSON.stringify(data) + mgrs.map((m) => state.reqCreds[m.id].oid).join();
+  if (sig === sync.vistaSig) return;
+  let ok = true;
+  for (const m of mgrs) {
+    const c = state.reqCreds[m.id];
+    try { await TurniCloud.setOrario(c.oid + 'v', await TurniCripto.sealWith(c.k, data)); } catch (e) { ok = false; }
+  }
+  if (ok) sync.vistaSig = sig;
+}
+/** Dopo ogni salvataggio online (raggruppati: al massimo una volta ogni 20 secondi). */
+function vistaSoon() { if (VISTA) return; clearTimeout(sync.vistaTimer); sync.vistaTimer = setTimeout(() => vistaPush().catch(() => null), 20000); }
+/** Apre la copia in sola lettura con l'accesso dell'app Edison salvato in questo browser. */
+async function vistaStart() {
+  ui.locked = false; if (!VISTA_VIEWS.includes(ui.view)) ui.view = 'giornaliero';
+  const app = document.getElementById('app');
+  const fail = (t) => { document.getElementById('nav').innerHTML = ''; renderBrand(); renderSync();
+    app.innerHTML = `<div class="card" style="max-width:520px;margin:40px auto;padding:20px 24px"><h3 style="margin-top:0">📋 Giornaliero e VLH</h3><p>${t}</p><div class="actions"><button class="btn primary" onclick="location.href='richieste.html?s=' + encodeURIComponent(APP_STORE)">Apri l'app Edison</button></div></div>`; };
+  if (TurniCloud.PROVA) { // versione di prova: i dati veri si leggono online con l'accesso di chi fa gli orari (niente si scrive)
+    if (!TurniCloud.loggedIn()) return fail('Versione di prova: apri prima il programma di prova ed entra come chi fa gli orari, poi torna qui e ricarica la pagina.');
+    if (!state.employees.length) app.innerHTML = '<p class="muted" style="padding:24px">Carico il giornaliero…</p>';
+    const last = TurniCloud.session().lastUpdate;
+    try {
+      TurniCloud.setLastUpdate(null); // così i dati arrivano sempre, anche se questo browser crede di averli già
+      const r = await TurniCloud.pull();
+      if (!r.state) return fail('Versione di prova: online non ci sono ancora dati per questo locale.');
+      state = TurniData.migrate(r.state);
+    } catch (e) { return fail(`Versione di prova: non riesco a leggere i dati online (${esc(e.message)}).`); }
+    finally { TurniCloud.setLastUpdate(last); }
+    const v = JSON.parse(JSON.stringify(vistaData()));
+    state = TurniData.migrate(v.state); ui.vista = { weeks: v.weeks, from: v.from, at: new Date().toISOString() };
+    return render();
+  }
+  let sess = null; try { sess = JSON.parse(localStorage.getItem('turni-accesso-' + APP_STORE)); } catch (e) { sess = null; }
+  if (!sess || !sess.key || !sess.oid) return fail('Per vedere il giornaliero entra prima nell\'app Edison con il tuo nome utente e la tua password, su questo computer o telefono.');
+  if (!state.employees.length) app.innerHTML = '<p class="muted" style="padding:24px">Carico il giornaliero…</p>';
+  try {
+    const cfg = window.TURNI_CLOUD_CONFIG;
+    const r = await fetch(`https://firestore.googleapis.com/v1/projects/${cfg.projectId}/databases/(default)/documents/negozi/${encodeURIComponent(APP_STORE)}/orari/${sess.oid}v?key=${cfg.apiKey}`, { cache: 'no-store' });
+    if (r.status === 404) return fail('Il giornaliero non è ancora disponibile: arriva quando chi fa gli orari apre il programma. Riprova più tardi.');
+    if (!r.ok) throw new Error();
+    const f = (await r.json()).fields || {};
+    const v = await TurniCripto.openSealed(sess.key, { box: f.box.stringValue, iv: f.iv.stringValue });
+    state = TurniData.migrate(v.state);
+    ui.vista = { weeks: v.weeks || [], from: v.from, at: f.at && f.at.stringValue };
+    render();
+  } catch (e) { fail('Non riesco a caricare il giornaliero (connessione?). Riprova tra poco.'); }
+}
+/** Riga in alto nella sola lettura: da quando è aggiornato e se il giorno scelto non è pubblicato. */
+function vistaNotice() {
+  const v = ui.vista || { weeks: [] }, ws = T.mondayOf(ui.day), past = v.from != null && ui.day < (v.weeks[0] ?? T.mondayOf(T.todayDay()) - 7) && ui.day >= v.from;
+  const missing = !v.weeks.includes(ws) && !past;
+  return `<div class="notice ${missing ? 'warn' : 'info'} no-print" style="margin-bottom:12px">👁 <b>Sola lettura</b>: puoi guardare e stampare lineare e VLH; le modifiche si fanno solo da chi prepara gli orari.${v.at ? ` Aggiornato il ${fmtWhen(v.at)}.` : ''}
+    ${missing ? `<br><b>La settimana del ${T.itDate(ws)} non è ancora pubblicata</b>: qui non ci sono i suoi turni.` : ''}</div>`;
+}
 async function pushOrari(ids) {
   const res = { ok: 0, fail: 0 };
   if (!TurniCloud.loggedIn()) return res;
@@ -4941,6 +5025,7 @@ async function cleanupLeavers() {
       const c = state.reqCreds[e.id];
       for (const a of all) if (String(a.emp) === String(e.id)) await TurniCloud.deleteAccess(a.code);
       await TurniCloud.deleteOrario(c.oid || c.code);
+      if (c.oid) await TurniCloud.deleteOrario(c.oid + 'v'); // copia del giornaliero (manager)
       delete state.reqCreds[e.id];
     }
     save(); render();
@@ -5299,11 +5384,14 @@ function saveConfig() {
   showModal('<h3>Regole salvate</h3><p>I controlli dei turni ora usano i nuovi valori.</p><div class="actions"><button class="btn primary" onclick="closeModal()">OK</button></div>');
 }
 
+if (VISTA) { render(); vistaStart(); }
+else {
 saveLocal();
 render();
-if (TurniCloud.loggedIn()) cloudPull().then(() => checkInbox(true)).then(() => cleanupLeavers());
+if (TurniCloud.loggedIn()) cloudPull().then(() => checkInbox(true)).then(() => cleanupLeavers()).then(() => vistaSoon());
 else if (ui.locked) { if (storeCode()) loadGateLogin(storeCode()); else { ui.gateLogin = ''; render(); } }
 else if (TurniCloud.configured()) { if (!state.employees.length) askCloudLogin(); }
+}
 // installabile come app (schermata Home del telefono o del computer)
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => null);
 </script>
