@@ -579,22 +579,22 @@
 <div id="modal"></div>
 <div id="toast" class="no-print"></div>
 
-<script src="icone.js?v=202612210202"></script>
-<script src="turni-storico.js?v=202612210202"></script>
-<script src="turni-core.js?v=202612210202"></script>
-<script src="turni-manager.js?v=202612210202"></script>
-<script src="turni-vlh.js?v=202612210202"></script>
+<script src="icone.js?v=202612211100"></script>
+<script src="turni-storico.js?v=202612211100"></script>
+<script src="turni-core.js?v=202612211100"></script>
+<script src="turni-manager.js?v=202612211100"></script>
+<script src="turni-vlh.js?v=202612211100"></script>
 <!-- file con i dati reali del personale: esiste solo sul computer del manager, online non c'è (e l'app parte vuota) -->
 <script src="privato/turni-privato.js" onerror="this.remove()"></script>
-<script src="turni-data.js?v=202612210202"></script>
-<script src="turni-cloud-config.js?v=202612210202"></script>
-<script src="turni-cloud.js?v=202612210202"></script>
-<script src="turni-cripto.js?v=202612210202"></script>
-<script src="turni-scadenza.js?v=202612210202"></script>
-<script src="riepilogo.js?v=202612210202"></script>
-<script src="importa-personale.js?v=202612210202"></script>
-<script src="turni-sb.js?v=202612210202"></script>
-<script src="lineare-ufficiale.js?v=202612210202"></script>
+<script src="turni-data.js?v=202612211100"></script>
+<script src="turni-cloud-config.js?v=202612211100"></script>
+<script src="turni-cloud.js?v=202612211100"></script>
+<script src="turni-cripto.js?v=202612211100"></script>
+<script src="turni-scadenza.js?v=202612211100"></script>
+<script src="riepilogo.js?v=202612211100"></script>
+<script src="importa-personale.js?v=202612211100"></script>
+<script src="turni-sb.js?v=202612211100"></script>
+<script src="lineare-ufficiale.js?v=202612211100"></script>
 <script>
 'use strict';
 const T = window.Turni;
@@ -1062,7 +1062,7 @@ function renderHome() {
     settimana: () => weekCard(ws0, 'Questa settimana'), prossima: () => weekCard(ws0 + 7, 'Prossima settimana'),
     richieste: () => reqCard,
   };
-  return `${sbAvviso()}${csatAvviso()}${welcome}${TurniCloud.loggedIn() ? setupCard() : ''}${homeWidgetsHtml(cards)}`;
+  return `${invioAvviso()}${vistaAvviso()}${sbAvviso()}${csatAvviso()}${welcome}${TurniCloud.loggedIn() ? setupCard() : ''}${homeWidgetsHtml(cards)}`;
 }
 // ================= APPUNTI (solo su questo dispositivo) =================
 function notesGet() {
@@ -4199,6 +4199,8 @@ function applyRemote(st, updateTime) {
   state = TurniData.migrate(st); saveLocal();
   TurniCloud.setLastUpdate(updateTime); TurniCloud.setDirty(false);
   if (modalOpen()) sync.pendingRender = true; else render();
+  vistaSoon(3000); // anche appena entrati dalla pagina di accesso
+  setTimeout(() => invioRiprendi().catch(() => null), 1500);
 }
 async function cloudConflict() {
   setSync('conflict');
@@ -4388,12 +4390,15 @@ function cloudLogout() {
     : 'Uscire? I dati del locale vengono tolti da questo dispositivo (restano online): per rivederli servono di nuovo nome utente e password.';
   if (!confirm(msg)) return;
   ui.gateMsg = '';
-  return leaveStore();
+  if (!sync.vistaWait && !sync.orariN) return leaveStore();
+  showModal('<h3>Esco…</h3><p>Finisco prima di mandare gli ultimi turni nell\'app.</p>');
+  return invioPrimaDiUscire().then(vistaPrimaDiUscire).then(leaveStore);
 }
 /** Chiude l'accesso, toglie i dati del locale da questo dispositivo e mostra la pagina di accesso. */
 function leaveStore() {
   const sc = storeCode();
   TurniCloud.logout(); setSync('off');
+  clearTimeout(sync.vistaTimer); sync.vistaWait = sync.vistaErr = false; sync.vistaSig = null;
   ui.dragEdit = false; hideToast(); // uscendo si spegne la modifica trascinando
   try { window.localStorage.removeItem(KEY); } catch (e) { /* niente */ }
   state = TurniData.emptyState(); closeModal();
@@ -4421,6 +4426,7 @@ async function expireStore() {
     d.innerHTML = '<div><p><b>Sessione scaduta, ma ci sono modifiche non ancora salvate online.</b><br>Controlla la connessione: appena torna, le salvo ed esco.</p><button class="btn primary" onclick="TurniScadenza.controlla()">Riprova</button></div>';
     return;
   }
+  await invioPrimaDiUscire(); await vistaPrimaDiUscire();
   ui.gateMsg = 'Sei uscito in automatico perché il programma non veniva usato. Le modifiche sono salvate: entra di nuovo per continuare.';
   leaveStore(); d.remove();
 }
@@ -4746,6 +4752,7 @@ function publishChip() {
   return (changedSincePublish(ui.ws)
     ? '<button class="btn" style="border-color:var(--warn-ink);color:var(--warn-ink)" onclick="askPublish()" title="I dipendenti vedono ancora la versione pubblicata prima">📢 Modificata: ripubblica</button>'
     : `<span class="chip ok" title="I dipendenti la vedono nell'app">📢 Pubblicata ${fmtWhen(p.at)}</span>`)
+    + ' <button class="btn" onclick="rimandaOrari()" title="Manda di nuovo a tutti gli orari pubblicati, senza cambiare niente: utile se qualcuno non li vede">📲 Rimanda</button>'
     + ' <button class="btn" onclick="askUnpublish()" title="Toglie la settimana dall\'app del personale: i turni restano qui">🚫 Togli dall\'app</button>';
 }
 function askPublish() {
@@ -4789,6 +4796,7 @@ async function doUnpublish() {
 async function unpublishPush() {
   showModal('<h3>🚫 Tolgo la settimana dall\'app…</h3>');
   const r = await pushOrari();
+  vistaPush().catch(() => null);
   showModal(`<h3>${r.fail ? '⚠️' : '✅'} Settimana tolta dall'app</h3><p>${r.fail ? `Per ${r.fail} persone l'invio non è riuscito (connessione?): finché non riprovi la vedono ancora.` : `Nell'app del personale non c'è più la settimana ${T.weekLabel(ui.ws)}.`}</p>
     <div class="actions">${r.fail ? '<button class="btn" onclick="unpublishPush()">Riprova</button>' : ''}<button class="btn primary" onclick="closeModal()">OK</button></div>`);
 }
@@ -4799,9 +4807,11 @@ async function doPublish() {
   for (const w of [ui.ws, ...also]) state.publishedWeeks[w] = { at: new Date().toISOString(), note, emp: weekSnapshot(w) };
   // si tengono le ultime 16 settimane pubblicate
   for (const k of Object.keys(state.publishedWeeks).map(Number).sort((a, b) => b - a).slice(16)) delete state.publishedWeeks[k];
-  closeModal(); save(); render();
+  save(); render();
+  showModal('<h3>📢 Pubblico…</h3><p>Mando l\'orario nell\'app di ognuno. Non chiudere la pagina: ci vogliono pochi secondi.</p>');
   const r = await pushOrari();
-  showModal(`<h3>${r.fail ? '⚠️' : '✅'} ${also.length ? `${also.length + 1} settimane pubblicate` : 'Settimana pubblicata'}</h3><p>${r.ok} persone (dipendenti e manager con l'accesso) la vedono nell'app.${r.fail ? ` Per ${r.fail} l'invio non è riuscito (connessione?): ripubblica tra poco.` : ''}</p>
+  vistaPush().catch(() => null); // lineare e VLH dei manager: subito, senza aspettare
+  showModal(`<h3>${r.fail ? '⚠️' : '✅'} ${also.length ? `${also.length + 1} settimane pubblicate` : 'Settimana pubblicata'}</h3><p>${r.ok} persone (dipendenti e manager con l'accesso) la vedono nell'app.${r.fail ? ` Per ${r.fail} l'invio non è riuscito (connessione?): riparte da solo alla prossima apertura, oppure premi "Manda adesso" in Home.` : ''}</p>
     <div class="actions"><button class="btn primary" onclick="closeModal()">OK</button></div>`);
 }
 /** Manda online l'orario pubblicato di ogni dipendente con accesso (o solo di quelli indicati). */
@@ -4854,21 +4864,49 @@ function vistaData() {
   return { weeks, from: from - 35, state: st };
 }
 const vistaMgrs = () => (state.managers || []).filter((m) => m.active !== false && (m.endDate == null || m.endDate >= T.todayDay()) && state.reqCreds && state.reqCreds[m.id] && state.reqCreds[m.id].k && state.reqCreds[m.id].oid);
-/** Manda la copia aggiornata ai manager (solo se è cambiata). */
-async function vistaPush() {
-  if (VISTA || !TurniCloud.loggedIn()) return;
-  const mgrs = vistaMgrs(); if (!mgrs.length) return;
+/** Manda la copia aggiornata ai manager (solo se è cambiata). Un invio alla volta: se ne arriva un altro, aspetta il suo turno. */
+function vistaPush() {
+  clearTimeout(sync.vistaTimer);
+  return (sync.vistaRun = (sync.vistaRun || Promise.resolve()).then(vistaSend, vistaSend));
+}
+async function vistaSend() {
+  if (VISTA || ui.stale || !TurniCloud.loggedIn()) return;
+  const seq = sync.vistaSeq, done = () => { if (seq === sync.vistaSeq) sync.vistaWait = false; };
+  const mgrs = vistaMgrs(); if (!mgrs.length) { done(); return vistaEsito(true); }
   const data = vistaData(), sig = JSON.stringify(data) + mgrs.map((m) => state.reqCreds[m.id].oid).join();
-  if (sig === sync.vistaSig) return;
+  if (sig === sync.vistaSig) { done(); return vistaEsito(true); }
   let ok = true;
   for (const m of mgrs) {
     const c = state.reqCreds[m.id];
     try { await TurniCloud.setOrario(c.oid + 'v', await TurniCripto.sealWith(c.k, data)); } catch (e) { ok = false; }
   }
-  if (ok) sync.vistaSig = sig;
+  if (ok) { sync.vistaSig = sig; done(); }
+  vistaEsito(ok);
 }
-/** Dopo ogni salvataggio online (raggruppati: al massimo una volta ogni 20 secondi). */
-function vistaSoon() { if (VISTA) return; clearTimeout(sync.vistaTimer); sync.vistaTimer = setTimeout(() => vistaPush().catch(() => null), 20000); }
+/** Se l'invio non riesce lo dice in Home e riprova da solo ogni minuto. */
+function vistaEsito(ok) {
+  const era = !!sync.vistaErr; sync.vistaErr = !ok;
+  if (!ok && TurniCloud.loggedIn()) { clearTimeout(sync.vistaTimer); sync.vistaTimer = setTimeout(() => vistaPush().catch(() => null), 60000); }
+  if (era !== sync.vistaErr && ui.view === 'home' && !ui.locked) { if (modalOpen()) sync.pendingRender = true; else render(); }
+}
+const vistaAvviso = () => (sync.vistaErr && !VISTA ? '<div class="notice warn" id="vista-avviso" style="margin-bottom:12px">⚠️ <b>Lineare e VLH non sono arrivati ai manager</b> che li guardano in sola lettura: vedono ancora la copia di prima. Riprovo da solo ogni minuto. <button class="btn" onclick="vistaPush()">Riprova ora</button></div>' : '');
+/** Dopo ogni salvataggio online (raggruppati: 20 secondi dopo l'ultimo); all'apertura del programma dopo 3 secondi. */
+function vistaSoon(ms = 20000) {
+  if (VISTA) return;
+  sync.vistaSeq = (sync.vistaSeq || 0) + 1;
+  if (ms >= 20000) sync.vistaWait = vistaMgrs().length > 0; // modifiche da mandare: chiudendo adesso il browser avvisa
+  clearTimeout(sync.vistaTimer); sync.vistaTimer = setTimeout(() => vistaPush().catch(() => null), ms);
+}
+/** Prima di uscire: manda la copia che aspetta ancora (al massimo 8 secondi, poi si esce lo stesso). */
+async function vistaPrimaDiUscire() {
+  if (VISTA || !sync.vistaWait || !TurniCloud.loggedIn() || (TurniCloud.session() || {}).dirty) return;
+  await Promise.race([vistaPush().catch(() => null), new Promise((r) => setTimeout(r, 8000))]);
+}
+window.addEventListener('beforeunload', (e) => {
+  if (VISTA || !(sync.vistaWait || sync.orariN) || ui.stale || !TurniCloud.loggedIn()) return;
+  if (sync.vistaWait) vistaPush().catch(() => null); // intanto parte subito
+  e.preventDefault(); e.returnValue = '';
+});
 /** Apre la copia in sola lettura con l'accesso dell'app Edison salvato in questo browser. */
 async function vistaStart() {
   ui.locked = false; if (!VISTA_VIEWS.includes(ui.view)) ui.view = 'giornaliero';
@@ -4912,12 +4950,43 @@ function vistaNotice() {
   return `<div class="notice ${missing ? 'warn' : 'info'} no-print" style="margin-bottom:12px">👁 <b>Sola lettura</b>: puoi guardare e stampare lineare e VLH; le modifiche si fanno solo da chi prepara gli orari.${v.at ? ` Aggiornato il ${fmtWhen(v.at)}.` : ''}
     ${missing ? `<br><b>La settimana del ${T.itDate(ws)} non è ancora pubblicata</b>: qui non ci sono i suoi turni.` : ''}</div>`;
 }
+// Chi deve ancora ricevere il suo orario: si segna in questo browser PRIMA di mandare e si toglie quando è arrivato. Se la
+// pagina si chiude a metà (o manca internet), alla prossima apertura l'invio riprende da chi manca.
+const invioKey = (uid = TurniCloud.uid()) => 'turni-invio-' + uid;
+function invioLeggi(uid) { try { return JSON.parse(localStorage.getItem(invioKey(uid))) || []; } catch (e) { return []; } }
+function invioSegna(uid, fn) { try { const l = [...new Set(fn(invioLeggi(uid)))]; if (l.length) localStorage.setItem(invioKey(uid), JSON.stringify(l)); else localStorage.removeItem(invioKey(uid)); } catch (e) { /* niente */ } }
+const invioPersone = () => [...state.employees.filter((x) => x.active), ...(state.managers || []).filter((x) => x.active !== false)].filter((x) => state.reqCreds && state.reqCreds[x.id] && state.reqCreds[x.id].k && state.reqCreds[x.id].oid);
+const invioManca = () => { if (VISTA || !TurniCloud.loggedIn()) return []; const l = invioLeggi(); return l.length ? invioPersone().filter((x) => l.includes(x.id)).map((x) => x.id) : []; };
+async function invioRiprendi() {
+  if (VISTA || sync.orariN || !TurniCloud.loggedIn()) return;
+  const ids = invioManca(); if (!ids.length) { invioSegna(TurniCloud.uid(), () => []); return; }
+  await pushOrari(ids);
+  if (ui.view === 'home' && !ui.locked) { if (modalOpen()) sync.pendingRender = true; else render(); }
+}
+function invioAvviso() {
+  const n = sync.orariN ? 0 : invioManca().length;
+  return n ? `<div class="notice warn" id="invio-avviso" style="margin-bottom:12px">⚠️ <b>${n === 1 ? 'Una persona non ha' : `${n} persone non hanno`} ancora ricevuto l'orario aggiornato</b> nell'app: l'invio si è interrotto. <button class="btn" onclick="this.disabled=true;invioRiprendi()">Manda adesso</button></div>` : '';
+}
+/** Prima di uscire: lascia finire l'invio degli orari (al massimo 15 secondi: quello che manca riparte alla prossima apertura). */
+async function invioPrimaDiUscire() { for (let i = 0; i < 60 && sync.orariN; i++) await new Promise((r) => setTimeout(r, 250)); }
+/** Rimanda a tutti gli orari pubblicati, senza cambiare niente (per chi dice di non vederli). */
+async function rimandaOrari() {
+  showModal('<h3>📲 Rimando gli orari…</h3><p>Non chiudere la pagina: ci vogliono pochi secondi.</p>');
+  const r = await pushOrari(); vistaPush().catch(() => null);
+  showModal(`<h3>${r.fail ? '⚠️' : '✅'} Orari rimandati</h3><p>${r.ok} persone hanno nell'app gli orari pubblicati.${r.fail ? ` Per ${r.fail} l'invio non è riuscito: riparte da solo alla prossima apertura, oppure riprova.` : ''}</p><div class="actions"><button class="btn primary" onclick="closeModal()">OK</button></div>`);
+}
 async function pushOrari(ids) {
   const res = { ok: 0, fail: 0 };
-  if (!TurniCloud.loggedIn()) return res;
+  if (VISTA || !TurniCloud.loggedIn()) return res;
+  const uid = TurniCloud.uid();
+  sync.orariN = (sync.orariN || 0) + 1;
+  try { return await pushOrariInvia(ids, res, uid); } finally { sync.orariN--; }
+}
+async function pushOrariInvia(ids, res, uid) {
   const weeks = Object.entries(state.publishedWeeks || {}).map(([k, w]) => [+k, w]).sort((a, b) => b[0] - a[0]).slice(0, 12);
-  const people = [...state.employees.filter((x) => x.active), ...(state.managers || []).filter((x) => x.active !== false)];
-  for (const e of people.filter((x) => state.reqCreds[x.id] && (!ids || ids.includes(x.id)))) {
+  const coda = invioPersone().filter((x) => !ids || ids.includes(x.id)); // gli accessi nel vecchio formato li aggiorna upgradeCreds
+  invioSegna(uid, (l) => [...l, ...coda.map((x) => x.id)]);
+  const uno = async (e) => {
     const isMgr = !!mgrById(e.id);
     const c = state.reqCreds[e.id];
     const mine = weeks.filter(([, w]) => w.emp[e.id]).map(([ws, w]) => ({ ws, at: w.at, note: w.note || '', ...w.emp[e.id],
@@ -4925,12 +4994,13 @@ async function pushOrari(ids) {
     // le sue richieste con lo stato: così le vede da qualunque telefono o browser entri
     const reqs = (state.requests || []).filter((q) => q.employeeId === e.id).sort((a, b) => b.day - a.day).slice(0, 30)
       .map((q) => ({ rid: q.rid, kind: q.kind, date: T.toIso(q.day), to: q.to != null ? T.toIso(q.to) : undefined, time: q.time, from: q.from, until: q.kind === 'turno' || q.kind === 'fino' ? q.until : undefined, label: q.label, slots: q.slots, note: q.note || '', status: q.status, risposta: q.reply || '' }));
-    if (!c.k || !c.oid) continue; // accesso nel vecchio formato: viene aggiornato da upgradeCreds
     try {
       await TurniCloud.setOrario(c.oid, await TurniCripto.sealWith(c.k, { nome: e.firstName || '', weeks: mine, requests: reqs, cenaDalle: state.config.dinnerPreStart ?? 990, scade: autoEsci(), ruolo: isMgr ? 'manager' : 'personale', messaggi: msgsFor(e) }));
-      res.ok++;
+      res.ok++; invioSegna(uid, (l) => l.filter((x) => x !== e.id));
     } catch (err) { res.fail++; }
-  }
+  };
+  // 4 persone alla volta: più veloce, e meno rischio che la pagina venga chiusa a metà
+  await Promise.all([0, 1, 2, 3].map(async () => { while (coda.length) await uno(coda.shift()); }));
   return res;
 }
 
@@ -5446,7 +5516,7 @@ if (VISTA) { render(); vistaStart(); }
 else {
 saveLocal();
 render();
-if (TurniCloud.loggedIn()) cloudPull().then(() => checkInbox(true)).then(() => cleanupLeavers()).then(() => vistaSoon());
+if (TurniCloud.loggedIn()) cloudPull().then(() => checkInbox(true)).then(() => cleanupLeavers()).then(() => vistaSoon(3000)).then(() => invioRiprendi());
 else if (ui.locked) { if (storeCode()) loadGateLogin(storeCode()); else { ui.gateLogin = ''; render(); } }
 else if (TurniCloud.configured() && !state.employees.length) { ui.locked = true; if (storeCode()) loadGateLogin(storeCode()); else { ui.gateLogin = ''; render(); } }
 }
