@@ -583,23 +583,23 @@
 <div id="modal"></div>
 <div id="toast" class="no-print"></div>
 
-<script src="icone.js?v=202612221317"></script>
-<script src="turni-storico.js?v=202612221317"></script>
-<script src="turni-core.js?v=202612221317"></script>
-<script src="turni-manager.js?v=202612221317"></script>
-<script src="turni-vlh.js?v=202612221317"></script>
+<script src="icone.js?v=202612221336"></script>
+<script src="turni-storico.js?v=202612221336"></script>
+<script src="turni-core.js?v=202612221336"></script>
+<script src="turni-manager.js?v=202612221336"></script>
+<script src="turni-vlh.js?v=202612221336"></script>
 <!-- file con i dati reali del personale: esiste solo sul computer del manager, online non c'è (e l'app parte vuota) -->
 <script src="privato/turni-privato.js" onerror="this.remove()"></script>
-<script src="turni-data.js?v=202612221317"></script>
-<script src="turni-cloud-config.js?v=202612221317"></script>
-<script src="turni-cloud.js?v=202612221317"></script>
-<script src="turni-cripto.js?v=202612221317"></script>
-<script src="turni-scadenza.js?v=202612221317"></script>
-<script src="turni-modifiche.js?v=202612221317"></script>
-<script src="riepilogo.js?v=202612221317"></script>
-<script src="importa-personale.js?v=202612221317"></script>
-<script src="turni-sb.js?v=202612221317"></script>
-<script src="lineare-ufficiale.js?v=202612221317"></script>
+<script src="turni-data.js?v=202612221336"></script>
+<script src="turni-cloud-config.js?v=202612221336"></script>
+<script src="turni-cloud.js?v=202612221336"></script>
+<script src="turni-cripto.js?v=202612221336"></script>
+<script src="turni-scadenza.js?v=202612221336"></script>
+<script src="turni-modifiche.js?v=202612221336"></script>
+<script src="riepilogo.js?v=202612221336"></script>
+<script src="importa-personale.js?v=202612221336"></script>
+<script src="turni-sb.js?v=202612221336"></script>
+<script src="lineare-ufficiale.js?v=202612221336"></script>
 <script>
 'use strict';
 const T = window.Turni;
@@ -616,7 +616,7 @@ const PAGE = {
   turni: ['Turni', 'La settimana di crew, hospitality e manager'],
   giornaliero: ['Giornaliero', 'Il lineare del giorno, con previsione e coperture'],
   vlh: ['VLH', 'Le posizioni da aprire ora per ora'],
-  previsioni: ['Previsioni', 'Vendite, clienti e ore di lavoro previste · eventi e chiusure'],
+  previsioni: ['Previsioni', 'Vendite, transazioni e ore di lavoro previste · eventi e chiusure'],
   richieste: ['Richieste', 'Le richieste del personale dall\'app Edison'],
   personale: ['Persone', 'Chi lavora nel locale: ore, formazione, aperture, doppi e assenze'],
   regole: ['Impostazioni', 'Regole di crew e hospitality, orari e postazioni del locale, regole dei manager'],
@@ -702,15 +702,15 @@ const sortByName = (list) => [...list].sort((a, b) => T.fullName(a).localeCompar
 
 // ---------- navigazione ----------
 const INFO = {
-  'previsioni': [`Previsioni`, `Per ogni giorno: vendite previste, clienti (GC) e <b>Ore totali</b>.<br><br><b>Ore totali</b> = le ore di lavoro del giorno come nel totale del lineare (hospitality + crew + doppi turni), <b>senza le ore manager</b>.<br><br>Il generatore toglie le ore hospitality tipiche di quel giorno (media delle 4 settimane prima) e distribuisce le ore che restano tra i crew nelle fasce; le hospitality seguono le loro fasce in Regole. I giorni senza Ore totali usano i minimi di Regole.`],
-  'prev-auto': [`Previsioni automatiche`, `Vendite e GC segnati <b>auto</b> sono calcolati in automatico dallo storico delle vendite, aggiornato ogni giorno.<br><br>Il calcolo mette insieme più metodi (la previsione del sistema di cassa, la media delle ultime settimane, lo stesso periodo dell'anno scorso) e dà più peso a quelli che nelle ultime 8 settimane hanno sbagliato meno: più giorni di storico ci sono, più diventa preciso.<br><br>Le <b>Ore totali</b> segnate <b>stima</b> sono calcolate dai GC previsti, con il rapporto ore/clienti imparato dai giorni in cui le hai scritte tu (ultime 8 settimane; senza dati si usa un valore di partenza). Se cambi i GC a mano, la stima si aggiorna.<br><br>Se cambi un valore a mano, resta il tuo: gli aggiornamenti automatici non lo sovrascrivono. Più settimane correggi, più la stima delle Ore totali diventa precisa.<br><br><b>Settimane già pianificate:</b> quando una settimana ha dei turni, i suoi numeri restano fermi; si aggiornano solo le settimane ancora da fare (e la previsione del sistema di cassa, solo come confronto).<br><br><b>Per canale:</b> clicca il giorno (▸) per vedere vendite e GC divisi per canale, con le quote medie delle ultime 4 settimane per lo stesso giorno.`],
-  'eventi': [`Eventi e chiusure`, `Qui segni i giorni diversi dal solito. Le previsioni di quei giorni si correggono da sole, e di conseguenza le Ore totali e i turni.<br><br><b>🔒 Chiusura totale</b> (festività, inventario): vendite, GC e ore a zero e nessun turno. Nella settimana della chiusura il riposo di ognuno (crew, hospitality e manager) va nei giorni di chiusura e le ore del contratto non si perdono: si distribuiscono sugli altri giorni aperti.<br><b>🕐 Orario diverso</b> (es. il 24 chiude alle 20:30, o per un periodo chiude più tardi alle 22:30): quei giorni il generatore usa il nuovo orario come se fosse quello normale. Se due orari cadono sullo stesso giorno vale <b>quello più specifico</b>, cioè quello che dura meno giorni (la vigilia batte "fino al 10/01"). La squadra di chiusura si sposta sulla nuova chiusura, nessun turno va oltre, e le previsioni calano della quota di clienti che di solito entra nelle ore perse.<br><b>🕒 Chiusura parziale</b> (manutenzione in mezzo alla giornata): le previsioni calano della quota di clienti di quelle ore; niente turni e niente minimi in quegli orari. Per aprire più tardi o chiudere prima (o dopo) usa "Orario diverso".<br><b>⭐ Evento o ricorrenza</b> (promozioni, ricorrenze, feste locali): l'effetto si calcola dallo storico, guardando come sono andate le stesse giornate negli anni passati (date di confronto). Puoi anche scrivere tu la %.<br><b>🏬 Novità in zona</b> (nuovo negozio vicino, cantiere, nuova zona commerciale): indichi tu la % per il periodo; dopo qualche settimana le previsioni la imparano da sole dai dati.<br><br><b>Eventi di più giorni:</b> puoi dare una % diversa a ogni giorno con "Riempi veloce" o giorno per giorno.<br><br><b>Dove si vede l'effetto:</b> sotto vendite e GC in Previsioni, nel lineare (riquadro Previsione e righe "GC previsti" e "di cui evento" ora per ora) e in testa al lineare stampato.<br><br>Con un evento il calcolo parte dalla previsione "normale" delle ultime settimane, così l'effetto non viene contato due volte. I valori scritti a mano restano i tuoi.<br><br><b>Suggeriti dallo storico</b>: festività in cui il locale è stato chiuso negli ultimi due anni e giorni che l'anno scorso hanno avuto molti più clienti del solito.`],
+  'previsioni': [`Previsioni`, `Per ogni giorno: vendite previste, transazioni e <b>Ore totali</b>.<br><br><b>Ore totali</b> = le ore di lavoro del giorno come nel totale del lineare (hospitality + crew + doppi turni), <b>senza le ore manager</b>.<br><br>Il generatore toglie le ore hospitality tipiche di quel giorno (media delle 4 settimane prima) e distribuisce le ore che restano tra i crew nelle fasce; le hospitality seguono le loro fasce in Regole. I giorni senza Ore totali usano i minimi di Regole.`],
+  'prev-auto': [`Previsioni automatiche`, `Vendite e GC's segnati <b>auto</b> sono calcolati in automatico dallo storico delle vendite, aggiornato ogni giorno.<br><br>Il calcolo mette insieme più metodi (la previsione del sistema di cassa, la media delle ultime settimane, lo stesso periodo dell'anno scorso) e dà più peso a quelli che nelle ultime 8 settimane hanno sbagliato meno: più giorni di storico ci sono, più diventa preciso.<br><br>Le <b>Ore totali</b> segnate <b>stima</b> sono calcolate dai GC's previsti, con il rapporto ore/transazioni imparato dai giorni in cui le hai scritte tu (ultime 8 settimane; senza dati si usa un valore di partenza). Se cambi i GC's a mano, la stima si aggiorna.<br><br>Se cambi un valore a mano, resta il tuo: gli aggiornamenti automatici non lo sovrascrivono. Più settimane correggi, più la stima delle Ore totali diventa precisa.<br><br><b>Settimane già pianificate:</b> quando una settimana ha dei turni, i suoi numeri restano fermi; si aggiornano solo le settimane ancora da fare (e la previsione del sistema di cassa, solo come confronto).<br><br><b>Per canale:</b> clicca il giorno (▸) per vedere vendite e GC's divisi per canale, con le quote medie delle ultime 4 settimane per lo stesso giorno.`],
+  'eventi': [`Eventi e chiusure`, `Qui segni i giorni diversi dal solito. Le previsioni di quei giorni si correggono da sole, e di conseguenza le Ore totali e i turni.<br><br><b>🔒 Chiusura totale</b> (festività, inventario): vendite, GC's e ore a zero e nessun turno. Nella settimana della chiusura il riposo di ognuno (crew, hospitality e manager) va nei giorni di chiusura e le ore del contratto non si perdono: si distribuiscono sugli altri giorni aperti.<br><b>🕐 Orario diverso</b> (es. il 24 chiude alle 20:30, o per un periodo chiude più tardi alle 22:30): quei giorni il generatore usa il nuovo orario come se fosse quello normale. Se due orari cadono sullo stesso giorno vale <b>quello più specifico</b>, cioè quello che dura meno giorni (la vigilia batte "fino al 10/01"). La squadra di chiusura si sposta sulla nuova chiusura, nessun turno va oltre, e le previsioni calano della quota di transazioni che di solito entra nelle ore perse.<br><b>🕒 Chiusura parziale</b> (manutenzione in mezzo alla giornata): le previsioni calano della quota di transazioni di quelle ore; niente turni e niente minimi in quegli orari. Per aprire più tardi o chiudere prima (o dopo) usa "Orario diverso".<br><b>⭐ Evento o ricorrenza</b> (promozioni, ricorrenze, feste locali): l'effetto si calcola dallo storico, guardando come sono andate le stesse giornate negli anni passati (date di confronto). Puoi anche scrivere tu la %.<br><b>🏬 Novità in zona</b> (nuovo negozio vicino, cantiere, nuova zona commerciale): indichi tu la % per il periodo; dopo qualche settimana le previsioni la imparano da sole dai dati.<br><br><b>Eventi di più giorni:</b> puoi dare una % diversa a ogni giorno con "Riempi veloce" o giorno per giorno.<br><br><b>Dove si vede l'effetto:</b> sotto vendite e GC's in Previsioni, nel lineare (riquadro Previsione e righe "GC's previsti" e "di cui evento" ora per ora) e in testa al lineare stampato.<br><br>Con un evento il calcolo parte dalla previsione "normale" delle ultime settimane, così l'effetto non viene contato due volte. I valori scritti a mano restano i tuoi.<br><br><b>Suggeriti dallo storico</b>: festività in cui il locale è stato chiuso negli ultimi due anni e giorni che l'anno scorso hanno avuto molte più transazioni del solito.`],
   'mgr': [`Squadra manager`, `I manager hanno un calendario a parte (non entrano nelle Ore totali e nei rush dei crew).<br><br><b>Ruolo e ore</b>: ore da contratto di ognuno, su 6 giorni; i giorni in cui possono riposare si scelgono nella sezione <b>Store</b>.<br><b>Giorni ordine</b>: giorni in cui quella persona fa l'ordine: entra entro l'orario impostato nella sezione Store (o in apertura), non riposa e il giorno prima non fa la sera. Quei giorni sul lineare ufficiale compare la scritta <b>ORDINE</b>.<br><b>Orario flessibile</b>: giorni in cui può fare un orario a metà giornata invece di apertura o chiusura.<br><b>1 centrale</b>: una volta a settimana, nei primi giorni della settimana, un turno centrale (es. per controllare gli orari).<br><br>Ogni giorno: un manager in apertura e uno in chiusura. Nei giorni di <b>delivery</b> c'è un secondo manager in apertura. <b>Carpigiani</b> (ogni 2 settimane, qualsiasi manager): il giorno dello smontaggio due manager la sera, il giorno del rimontaggio due manager in apertura. Stacchi, durate dei turni e manager minimi al giorno: sezione <b>Store</b>. Aperture, centrali e cene girano a rotazione su tutta la settimana e nel mese (tabella <b>Rotazione dei manager</b> sotto i turni).`],
   'hosp-rot': [`Pranzi e cene delle hospitality`, `Quanti turni di pranzo e di cena fa ognuna questa settimana e nelle 4 settimane prima (pranzo = turno che sta per lo più prima delle 16:00). Il generatore li fa a rotazione: chi ha fatto più cene fa più pranzi, e il contrario. La barra mostra la parte di pranzi.`],
   'mgr-rot': [`Rotazione dei manager`, `Quante <b>aperture</b>, <b>centrali</b> e <b>cene</b> (chiusura, secondo in chiusura, rinforzo serale) ha fatto ognuno: questa settimana, nelle 4 settimane prima e nei weekend (venerdì–domenica) delle ultime 4 settimane.<br><br>Il generatore le fa a rotazione su tutti i giorni: chi ha fatto più cene fa più aperture o centrali, e il contrario; la settimana in corso conta il triplo, così si alternano sia nella settimana sia nel mese. Nel weekend c'è una rotazione in più, così in un mese ognuno fa almeno un'apertura, un centrale e una cena.<br><br>Le regole fisse vengono prima: giorni dell'ordine, stacchi di 12 ore, richieste accettate, orario flessibile. <b>Da bilanciare</b> = nelle 4 settimane prima un tipo di turno è molto più frequente degli altri.`],
   'mgr-weekend': [`Weekend dei manager`, `Quante aperture, centrali e cene ha fatto ognuno nel fine settimana nelle ultime 4 settimane (questa compresa). Il generatore le fa a rotazione, così in un mese ognuno fa almeno un'apertura, un centrale e una cena.`],
   'affiancamenti': [`Affiancamenti in apertura e chiusura`, `Qui programmi chi deve imparare ad <b>aprire</b> la cucina (MFY) o il McCafé, oppure a <b>chiudere</b> il McCafé. Per ogni persona scegli quante volte in tutto (es. 4), quante al massimo a settimana (es. 3) e, se vuoi, in quali giorni.<br><br>Quando generi i turni, il programma la mette in apertura (o in chiusura) in quella postazione <b>in più</b> rispetto alla squadra, solo nei giorni in cui c'è un formato che apre (o chiude) accanto a lei. Nel lineare questi turni hanno il segno 🎓.<br><br>Finiti gli affiancamenti, la persona diventa <b>autonoma</b>: viene segnata da sola in Aperture e chiusure e da lì in poi apre (o chiude) senza affiancamento. Puoi anche segnarla autonoma prima, con il pulsante ✅.<br><br>La chiusura della cucina non ha affiancamenti da programmare: in chiusura in cucina ci sono sempre più persone.`],
-  'vlhGen': [`Turni creati in base alla VLH`, `Quando è attivo, il generatore guarda i clienti previsti ora per ora e le tabelle VLH: in ogni ora mette le persone che servono per le posizioni da aprire, area per area (MFY, OA, McCafé, sala). Restano valide squadre di apertura e chiusura, presidi delle postazioni, ore da contratto e riposi.<br><br>Se le persone non bastano, le posizioni restano <b>scoperte</b> e le trovi tra i problemi della settimana. Se nella sezione Previsioni hai scritto a mano le <b>Ore totali</b> del giorno, la VLH non le supera: toglie prima le posizioni aperte per pochi clienti (mai le prime tre). Le Ore totali stimate in automatico non fanno da limite.`],
+  'vlhGen': [`Turni creati in base alla VLH`, `Quando è attivo, il generatore guarda le transazioni previste ora per ora e le tabelle VLH: in ogni ora mette le persone che servono per le posizioni da aprire, area per area (MFY, OA, McCafé, sala). Restano valide squadre di apertura e chiusura, presidi delle postazioni, ore da contratto e riposi.<br><br>Se le persone non bastano, le posizioni restano <b>scoperte</b> e le trovi tra i problemi della settimana. Se nella sezione Previsioni hai scritto a mano le <b>Ore totali</b> del giorno, la VLH non le supera: toglie prima le posizioni aperte per poche transazioni (mai le prime tre). Le Ore totali stimate in automatico non fanno da limite.`],
   'formazione': [`Formazione`, `Segna in quali postazioni è formato ogni crew e ogni hospitality: il generatore mette le persone solo dove sono formate. Le postazioni del locale si impostano nella sezione Store. Chi può <b>aprire</b> si segna nella sezione <a href="#" onclick="closeModal();go('aperture');return false">Aperture</a>.`],
   'aperture': [`Aperture e chiusure`, `Segna chi è formato per <b>aprire</b> e per <b>chiudere</b> ogni postazione. Il generatore sceglie solo tra queste persone, crew o hospitality, e non sposta mai chi ha un orario fisso.`],
   'doppi': [`Doppi`, `Indica chi fa il turno doppio (un secondo turno nello stesso giorno, ore in più rispetto al contratto) e quanti giorni a settimana. In <b>Ore massime per doppio</b> puoi abbassare la durata per chi non può fare il doppio standard: il generatore e i controlli ne tengono conto.
@@ -736,14 +736,14 @@ const INFO = {
   'csat-preferito': ['Il pulsante va nei preferiti', `Questo pulsante non funziona qui nell'app: va <b>trascinato</b> (tieni premuto e sposta) nella barra dei preferiti di Chrome. Poi lo premi quando sei dentro il sito delle recensioni.<br><br>Se la barra dei preferiti non si vede: <b>⌘ Maiusc B</b> su Mac, <b>Ctrl Maiusc B</b> su Windows.`],
   'csat': ['Recensioni dei clienti (CSAT)', `<b>Cosa mostra</b>: i questionari dei clienti del sito delle recensioni (feedback.mcdonalds.com), come nella dashboard "Panoramica del ristorante", <b>fino a ieri</b>: il giorno di ieri, il mese e l'anno (il primo del mese vale il mese appena finito), la <b>soddisfazione a scala</b>, come nel vecchio sito (ogni voto vale una percentuale e si fa la media: 5 = 100%, 4 = 75%, 3 = 50%, 2 = 25%, 1 = 0%) e tra parentesi quanti questionari (N.FEEDBACK). La dashboard del sito invece conta solo i 5 su 5, per questo i suoi numeri sono più bassi. Prima la soddisfazione generale, poi divisa per canale.<br><br><b>Come si aggiorna</b>: la mattina premi <b>Leggi le recensioni</b>, poi il preferito <b>📅 Turni: Recensioni</b> sul sito. Nell'app arrivano solo i numeri, niente commenti.<br><br><b>Copia testo mail</b> prepara la tabella della mail del mattino (OSAT GEN, Banco, McCafé, Kiosk): prima scrivi R2P e MFY di ieri, che non arrivano dal sito. Il Kiosk è il "Servizio al tavolo" del sito.`],
   'sb-preferito': ['Il pulsante va nei preferiti', `Questo pulsante non funziona qui nell'app: va <b>trascinato</b> (tieni premuto e sposta) nella barra dei preferiti di Chrome. Poi lo premi quando sei dentro SmartBusiness.<br><br>Se la barra dei preferiti non si vede: <b>⌘ Maiusc B</b> su Mac, <b>Ctrl Maiusc B</b> su Windows.`],
-  'sb-file': ['Dati da SmartBusiness', `Con i report di SmartBusiness l'app calcola da sola clienti e vendite previsti, giorno per giorno e ora per ora (anche per la VLH).<br><br><b>Il modo più veloce</b> è il pulsante <b>⬇️ Scarica da SmartBusiness</b>: i report arrivano qui da soli. Se preferisci scaricarli a mano, su <b>www.smart-business.info</b>:<ol style="margin:6px 0 6px 18px;padding:0">
+  'sb-file': ['Dati da SmartBusiness', `Con i report di SmartBusiness l'app calcola da sola transazioni e vendite previste, giorno per giorno e ora per ora (anche per la VLH).<br><br><b>Il modo più veloce</b> è il pulsante <b>⬇️ Scarica da SmartBusiness</b>: i report arrivano qui da soli. Se preferisci scaricarli a mano, su <b>www.smart-business.info</b>:<ol style="margin:6px 0 6px 18px;padding:0">
     <li><b>Reports → Analisi Fasce Orarie → Fasce Orarie per Data</b>. Imposta: Periodo (le date si scelgono dal calendario), Fasce Orarie = <b>Quarti d'ora</b>, tutti i giorni, il tuo locale, Tipo = <b>Sales + GC</b> (in fondo alla pagina).</li>
-    <li>Esegui ed esporta in Excel (icona del dischetto → Excel) una volta per ogni <b>CDC</b>: <b>Tutti</b>, poi Mc Cafè, Front, Chiosco (e Drive, se c'è). Il CDC Tutti è indispensabile, gli altri servono a dividere vendite e clienti per canale.</li>
+    <li>Esegui ed esporta in Excel (icona del dischetto → Excel) una volta per ogni <b>CDC</b>: <b>Tutti</b>, poi Mc Cafè, Front, Chiosco (e Drive, se c'è). Il CDC Tutti è indispensabile, gli altri servono a dividere vendite e transazioni per canale.</li>
     <li><b>Altri Reports → Report Controllo VLH</b>: Periodo da oggi a 10 giorni dopo, il tuo locale, esporta in Excel (sono le previsioni ora per ora di SmartBusiness).</li>
     <li>Qui premi <b>Carica i file SmartBusiness</b> e seleziona tutti i file scaricati insieme.</li></ol>
     La prima volta scarica un periodo lungo (l'ideale è un anno: servono almeno 4 settimane). Poi basta una volta a settimana con i giorni nuovi. I file si leggono sul tuo computer; i dati restano nei dati del locale, cifrati.`],
-  'vlh-help': [`Come leggere la VLH`, `Postazioni da aprire ora per ora secondo le tabelle VLH. I GC si possono correggere a mano (sfondo giallo). Le postazioni <u><i>sottolineate</i></u> si aprono in quell'ora. In rosso le ore con meno persone in turno di quelle consigliate.<br><br>I nomi sono una proposta presa dal lineare, area per area: chi è in MFY va solo in Production, chi è in OA solo al Front Counter (alle patatine anche chi è in MFY, al servizio al tavolo anche sala e hospitality), chi è al McCafé solo al McCafé.<br><br>Puoi trascinare un nome in un'altra casella della stessa ora (se è occupata le due persone si scambiano) o nella riga «Liberi» per toglierlo; i nomi spostati a mano sono in blu. In stampa puoi correggerli a penna.`],
-  'dash-scontrino': [`Scontrino medio`, `<b>Cosa mostra</b>: per ogni giorno, quanto spende in media un cliente: le vendite divise per i clienti (GC). Linea blu = quest'anno: punti pieni = giorni passati (dati veri di SmartBusiness), punti vuoti = giorni previsti. Linea grigia tratteggiata = lo scontrino medio dello <b>stesso giorno della settimana dell'anno scorso</b> (52 settimane prima). La scala parte vicino ai valori, così si vedono anche le piccole differenze.<br><br><b>In alto</b>: lo scontrino medio della settimana e quanto è cambiato rispetto all'anno scorso (calcolato solo sui giorni che hanno anche il dato dell'anno scorso).`],
+  'vlh-help': [`Come leggere la VLH`, `Postazioni da aprire ora per ora secondo le tabelle VLH. I GC's si possono correggere a mano (sfondo giallo). Le postazioni <u><i>sottolineate</i></u> si aprono in quell'ora. In rosso le ore con meno persone in turno di quelle consigliate.<br><br>I nomi sono una proposta presa dal lineare, area per area: chi è in MFY va solo in Production, chi è in OA solo al Front Counter (alle patatine anche chi è in MFY, al servizio al tavolo anche sala e hospitality), chi è al McCafé solo al McCafé.<br><br>Puoi trascinare un nome in un'altra casella della stessa ora (se è occupata le due persone si scambiano) o nella riga «Liberi» per toglierlo; i nomi spostati a mano sono in blu. In stampa puoi correggerli a penna.`],
+  'dash-scontrino': [`Scontrino medio`, `<b>Cosa mostra</b>: per ogni giorno, quanto si spende in media per ogni transazione: le vendite divise per le transazioni. Linea blu = quest'anno: punti pieni = giorni passati (dati veri di SmartBusiness), punti vuoti = giorni previsti. Linea grigia tratteggiata = lo scontrino medio dello <b>stesso giorno della settimana dell'anno scorso</b> (52 settimane prima). La scala parte vicino ai valori, così si vedono anche le piccole differenze.<br><br><b>In alto</b>: lo scontrino medio della settimana e quanto è cambiato rispetto all'anno scorso (calcolato solo sui giorni che hanno anche il dato dell'anno scorso).`],
   'dash-vendite': [`Vendite rispetto all'anno scorso`, `<b>Cosa mostra</b>: per ogni giorno, quanto ha venduto il locale rispetto allo <b>stesso giorno della settimana dell'anno scorso</b> (52 settimane prima: lunedì con lunedì). Il numero grande è la variazione della settimana intera.<br><br><b>Come si legge</b>: barra <b style="color:#2a78d6">blu</b> verso l'alto = sopra l'anno scorso; barra <b style="color:#e34948">rossa</b> verso il basso = sotto. I giorni già passati usano le <b>vendite vere</b>; quelli futuri le <b>previsioni</b> (barre chiare tratteggiate). Passa il mouse su una barra per vedere gli euro.<br><br><b>A cosa serve</b>: capire se il locale cresce o cala e in quali giorni; è il numero da portare in riunione. Se un giorno previsto è molto diverso dall'anno scorso, controlla gli eventi in Previsioni (un evento sbagliato sposta anche le ore dei turni).<br><br>Le vendite vere arrivano con le previsioni automatiche (aggiornate ogni giorno da SmartBusiness).`],
   'dash-ore': [`Ore pianificate e ore previste`, `<b>Cosa mostra</b>: per ogni giorno, le <b>ore messe in turno</b> (barre blu: crew, hospitality e doppi, senza manager) e le <b>Ore totali previste</b> (lineetta nera), cioè le ore che servono secondo la previsione delle vendite. Il numero grande è quante ore sei sopra (+) o sotto (−) la previsione nella settimana.<br><br><b>Come si legge</b>: barra più alta della lineetta = più ore del necessario; barra più bassa = meno ore del previsto.<br><br><b>A cosa serve</b>: controllare il costo del lavoro prima di pubblicare i turni. Troppe ore in un giorno tranquillo = soldi spesi; troppo poche in un giorno forte = rischio di restare scoperti nei rush.`],
   'dash-prod': [`Vendite per ora di lavoro`, `<b>Cosa mostra</b>: quanti euro di vendite fa il locale per ogni ora di lavoro pianificata (vendite del giorno divise per le ore di crew, hospitality e doppi, senza manager). La linea tratteggiata è la media della settimana; il numero è scritto sul giorno migliore e su quello peggiore.<br><br><b>Come si legge</b>: barra alta = poche persone per tante vendite; barra bassa = tante persone per poche vendite.<br><br><b>A cosa serve</b>: è l'indice della produttività. Un giorno molto <b>sotto</b> la media ha probabilmente troppe ore (si possono togliere); un giorno molto <b>sopra</b> rischia di essere scoperto. Confrontando le settimane vedi se la produttività migliora.`],
@@ -958,13 +958,13 @@ function chartProd(dd) {
     <div class="vlegend"><span><i class="up"></i>giorni passati</span><span><i class="up fc"></i>giorni previsti</span><span><i class="dash"></i>media della settimana</span></div>`;
 }
 /**
- * Scontrino medio (vendite / clienti) giorno per giorno: linea di quest'anno (punti pieni = veri, vuoti = previsti)
+ * Scontrino medio (vendite / transazioni) giorno per giorno: linea di quest'anno (punti pieni = veri, vuoti = previsti)
  * e linea tratteggiata dello stesso giorno dell'anno scorso. Scala stretta sui valori (è una linea, non serve partire da 0).
  */
 function chartTicket(dd) {
   const tk = (s, g) => (s && g ? s / g : null), today = T.todayDay();
   const days = dd.days.map((x) => ({ ...x, t: tk(x.sales, x.gc), tl: tk(x.ly, x.lyGc) })), ok = days.filter((x) => x.t);
-  if (!ok.length) return noData('Servono vendite e clienti (veri o previsti) della settimana: si caricano in Previsioni.');
+  if (!ok.length) return noData('Servono vendite e transazioni (vere o previste) della settimana: si caricano in Previsioni.');
   const tot = ok.reduce((a, x) => a + x.sales, 0) / ok.reduce((a, x) => a + x.gc, 0);
   const both = ok.filter((x) => x.tl), totLy = both.length ? both.reduce((a, x) => a + x.ly, 0) / both.reduce((a, x) => a + x.lyGc, 0) : null;
   const totB = both.length ? both.reduce((a, x) => a + x.sales, 0) / both.reduce((a, x) => a + x.gc, 0) : null;
@@ -982,7 +982,7 @@ function chartTicket(dd) {
     const dots = (x.tl ? `<circle class="vdot ly" cx="${X}" cy="${y(x.tl)}" r="3"/>` : '') + (x.t ? `<circle class="vdot${x.real ? '' : ' fc'}" style="animation-delay:${i * 45}ms" cx="${X}" cy="${y(x.t)}" r="4.5"/>` : '');
     const lab = x.t && (x === hiD || x === loD) ? `<text class="vval" x="${X}" y="${x === hiD ? Math.min(y(x.t), x.tl ? y(x.tl) : 1e9) - 9 : Math.max(y(x.t), x.tl ? y(x.tl) : 0) + 17}" text-anchor="middle">${e2(x.t)}</text>` : '';
     return vMark({ i, x: 0, w: 0, y0: 0, y1: null, cls: '', day: x.d, hitX: X - step / 2, hitW: step, top, bottom: VH - bot, extra: dots,
-      tip: x.t ? [`${T.DOW_LONG[T.dow(x.d)]} ${T.itDate(x.d)}`, `${e2(x.t)}${x.real ? '' : ' (previsto)'}`, `${eur(x.sales)} · ${x.gc.toLocaleString('it-IT')} clienti`, x.tl ? `anno scorso ${e2(x.tl)} · ${pct(diff)}` : 'anno scorso: nessun dato'] : [`${T.DOW_LONG[T.dow(x.d)]} ${T.itDate(x.d)}`, 'dati mancanti'],
+      tip: x.t ? [`${T.DOW_LONG[T.dow(x.d)]} ${T.itDate(x.d)}`, `${e2(x.t)}${x.real ? '' : ' (previsto)'}`, `${eur(x.sales)} · ${x.gc.toLocaleString('it-IT')} transazioni`, x.tl ? `anno scorso ${e2(x.tl)} · ${pct(diff)}` : 'anno scorso: nessun dato'] : [`${T.DOW_LONG[T.dow(x.d)]} ${T.itDate(x.d)}`, 'dati mancanti'],
       label: lab + dayLab(x.d, X, VH - 10, today) });
   }).join('');
   const head = totLy ? `<b>${e2(tot)}</b> <span>scontrino medio · ${pct((totB / totLy - 1) * 100)} rispetto all'anno scorso (${e2(totLy)})</span>` : `<b>${e2(tot)}</b> <span>scontrino medio della settimana</span>`;
@@ -990,23 +990,23 @@ function chartTicket(dd) {
     <path class="vline ly" d="${path('tl')}"/><path class="vline" d="${path('t')}"/>${marks}</svg>
     <div class="vlegend"><span><i class="ln"></i>quest'anno</span><span><i class="ln ly"></i>anno scorso</span></div>`;
 }
-/** Clienti (GC) giorno per giorno, questa settimana e la prossima: veri per i giorni passati, previsti per gli altri. */
+/** Transazioni giorno per giorno, questa settimana e la prossima: veri per i giorni passati, previsti per gli altri. */
 function chartGC(days) {
   const today = T.todayDay();
-  if (!days.some((x) => x.v)) return noData('Nessuna previsione dei clienti: si caricano in Previsioni.');
+  if (!days.some((x) => x.v)) return noData('Nessuna previsione delle transazioni: si caricano in Previsioni.');
   const top = 18, bot = 30, left = 36, gap = 14, { ticks, top: mx } = niceTicks(Math.max(...days.map((x) => x.v || 0)) * 1.05);
   const y = (v) => VH - bot - (v / mx) * (VH - top - bot), step = (VW - left - 10 - gap) / 14, bw = Math.min(18, step * 0.62);
   const grid = ticks.map((t) => `<line class="vgrid${t ? ' soft' : ''}" x1="${left}" x2="${VW - 10}" y1="${y(t)}" y2="${y(t)}"/><text class="vtxt" x="${left - 6}" y="${y(t) + 4}" text-anchor="end">${t >= 1000 ? (t / 1000).toLocaleString('it-IT') + 'k' : t}</text>`).join('');
   const marks = days.map((x, i) => {
     const cx = left + step * i + step / 2 + (i >= 7 ? gap : 0);
     return vMark({ i, x: cx - bw / 2, w: bw, y0: y(0), y1: x.v ? y(x.v) : null, cls: `up${x.real ? '' : ' fc'}`, day: x.d, hitX: cx - step / 2, hitW: step, top, bottom: VH - bot,
-      tip: [`${T.DOW_LONG[T.dow(x.d)]} ${T.itDate(x.d)}`, x.v ? `${x.v.toLocaleString('it-IT')} clienti` : 'nessun dato', x.real ? 'clienti veri' : 'previsione'],
+      tip: [`${T.DOW_LONG[T.dow(x.d)]} ${T.itDate(x.d)}`, x.v ? `${x.v.toLocaleString('it-IT')} transazioni` : 'nessun dato', x.real ? 'transazioni vere' : 'previsione'],
       label: dayLab(x.d, cx, VH - 10, today) });
   }).join('');
   const xs = left + 7 * step + gap / 2;
-  return `<svg viewBox="0 0 ${VW} ${VH}" class="viz" role="group" aria-label="Clienti giorno per giorno, questa settimana e la prossima">${grid}
+  return `<svg viewBox="0 0 ${VW} ${VH}" class="viz" role="group" aria-label="Transazioni giorno per giorno, questa settimana e la prossima">${grid}
     <line class="vgrid" x1="${xs}" x2="${xs}" y1="${top}" y2="${VH - bot}"/><text class="vtxt" x="${left + 2}" y="${top - 6}">Questa settimana</text><text class="vtxt" x="${xs + 6}" y="${top - 6}">Prossima</text>${marks}</svg>
-    <div class="vlegend"><span><i class="up"></i>clienti veri</span><span><i class="up fc"></i>previsti</span><span><i class="todaydot"></i>oggi</span></div>`;
+    <div class="vlegend"><span><i class="up"></i>transazioni vere</span><span><i class="up fc"></i>previsti</span><span><i class="todaydot"></i>oggi</span></div>`;
 }
 const hrsTxt = (h) => { const m = Math.round(h * 60); return `${Math.floor(m / 60)}h${m % 60 ? String(m % 60).padStart(2, '0') : ''}`; };
 // riquadro dei numeri sui grafici: mouse (passaggio), dito (tocco) e tastiera (Tab). data-tip = "titolo|valore|righe..."
@@ -1116,12 +1116,12 @@ const HOME_WIDGETS = [
   ['richieste', 'Richieste del personale', 'Richieste da decidere', true],
   ['messaggi', 'Messaggio al personale', 'Scrivi un messaggio che arriva nell\'app a crew, hospitality, manager o tutti', true],
   ['ore', 'Ore pianificate e ore previste', 'Grafico delle ore messe nei turni contro le ore totali', true],
-  ['gc', 'Clienti previsti', 'Grafico dei clienti (GC) giorno per giorno, questa settimana e la prossima', true],
-  ['precisione', 'Previsioni della settimana scorsa', 'Quanto ci hanno preso le previsioni dei clienti, giorno per giorno', true],
+  ['gc', 'Transazioni previste', 'Grafico delle transazioni giorno per giorno, questa settimana e la prossima', true],
+  ['precisione', 'Previsioni della settimana scorsa', 'Quanto ci hanno preso le previsioni delle transazioni, giorno per giorno', true],
   ['reparti', 'Vendite per reparto', 'Quanto pesano Kiosk, McCafé, Front e Drive sulle vendite della settimana', true],
   ['inturno', 'Chi è in turno adesso', 'Chi è al lavoro ora e chi entra o esce nella prossima ora', false],
   ['vendite', 'Vendite rispetto all\'anno scorso', 'Grafico +/−% giorno per giorno', false],
-  ['scontrino', 'Scontrino medio', 'Vendite divise per i clienti, giorno per giorno, con l\'anno scorso', false],
+  ['scontrino', 'Scontrino medio', 'Vendite divise per le transazioni, giorno per giorno, con l\'anno scorso', false],
   ['prod', 'Vendite per ora di lavoro', 'Grafico della produttività giorno per giorno', false],
   ['contratti', 'Ore di contratto', 'Chi questa settimana è sotto o sopra le ore del contratto', false],
   ['assenze', 'Assenze e scadenze', 'Ferie e malattie, fine formazione, chi entra o esce nei prossimi 14 giorni', false],
@@ -1248,7 +1248,7 @@ function homeExtraCards() {
       return `<div class="card hcard"><div class="hk">Vendite per reparto</div><div class="small muted" style="margin:2px 0 8px">${T.weekLabel(ws)}</div>${dsel('reparti')}
         ${rows.length ? `<div class="hero"><b>${eur(sales)}</b> <span>vendite della settimana</span></div>` : ''}${body}</div>`;
     },
-    scontrino: chart('scontrino', 'Scontrino medio', 'Vendite divise per i clienti; la lineetta è lo stesso giorno dell\'anno scorso', chartTicket, 'dash-scontrino'),
+    scontrino: chart('scontrino', 'Scontrino medio', 'Vendite divise per le transazioni; la lineetta è lo stesso giorno dell\'anno scorso', chartTicket, 'dash-scontrino'),
     prod: chart('prod', 'Vendite per ora di lavoro', 'Vendite divise per le ore pianificate', chartProd, 'dash-prod'),
     domani: () => {
       const d = today + 1, dh = T.dayHours(T.cfgWithEvents ? T.cfgWithEvents(state) : state.config, d), g = state.config.closeGrace ?? 30;
@@ -1333,7 +1333,7 @@ function homeExtraCards() {
     gc: () => {
       const days = []; for (let d = ws0; d < ws0 + 14; d++) { const r = reali[T.toIso(d)], f = fcOfDay(d); days.push({ d, v: d < today && r ? r[1] : f.gc || null, real: d < today && !!r }); }
       const tot = (a, b) => days.slice(a, b).reduce((t, x) => t + (x.v || 0), 0);
-      return box('Clienti previsti', `${tot(0, 7).toLocaleString('it-IT')} questa settimana · ${tot(7, 14).toLocaleString('it-IT')} la prossima`, chartGC(days),
+      return box('Transazioni previste', `${tot(0, 7).toLocaleString('it-IT')} questa settimana · ${tot(7, 14).toLocaleString('it-IT')} la prossima`, chartGC(days),
         `<button class="btn" onclick="go('previsioni')">Apri le previsioni</button>`);
     },
     precisione: () => {
@@ -1642,9 +1642,9 @@ function saveDay() {
 function genChecks(ws = ui.ws) {
   const out = [], days = [0, 1, 2, 3, 4, 5, 6].map((k) => T.forecastDay((state.forecasts || {})[ws], k) || {});
   if (state.config.vlhGen !== false && !(state.vlh && state.vlh.giorni))
-    out.push(`<b>Tabelle VLH non caricate</b>: le persone vengono messe solo in base ai minimi delle fasce, non in base ai clienti previsti ora per ora. Si caricano in <b>VLH</b>.`);
+    out.push(`<b>Tabelle VLH non caricate</b>: le persone vengono messe solo in base ai minimi delle fasce, non in base alle transazioni previste ora per ora. Si caricano in <b>VLH</b>.`);
   if (!days.some((d) => d.gc > 0 || d.sales > 0))
-    out.push(`<b>Nessuna previsione dei clienti</b> per questa settimana: si caricano in <b>Previsioni</b> (report SmartBusiness).`);
+    out.push(`<b>Nessuna previsione delle transazioni</b> per questa settimana: si caricano in <b>Previsioni</b> (report SmartBusiness).`);
   if (!days.some((d) => d.crewHours > 0))
     out.push(`<b>Mancano le ore totali</b> della settimana: si usano solo le ore di contratto, uguali in ogni settimana. Si scrivono in <b>Previsioni</b>; dopo 2–3 settimane scritte l'app le calcola da sola.`);
   const active = state.employees.filter((e) => e.active !== false && (e.endDate == null || e.endDate >= ws) && (e.startDate == null || e.startDate <= ws + 6));
@@ -2133,14 +2133,14 @@ function renderGiornaliero() {
     return `<div class="lrow lcount ${cls}"><div></div><div class="lname">${label}</div><div class="ltime" style="grid-column: span 2">${fmtN(tot)}</div>
       <div class="ltrack">${hours.map((h) => `<span>${fmtN(hoursIn(list, h))}</span>`).join('')}</div></div>`;
   };
-  // clienti previsti per ora (profilo orario del locale) e quanti in più/meno per l'evento
+  // transazioni previste per ora (profilo orario del locale) e quanti in più/meno per l'evento
   const fd = T.forecastDay((state.forecasts || {})[T.mondayOf(day)], T.dow(day) - 1), iso = T.toIso(day);
   const prof = ((state.autoForecast || {}).profiloOrario || {})[String(T.dow(day))];
   const ef = dayEffect(iso), clo = T.closureOf(state.eventi, day);
   const shut = (h) => clo && (clo.full || (h * 60 < clo.to && (h + 1) * 60 > clo.from));
   const openShare = prof ? hours.reduce((t, h) => t + (shut(h) ? 0 : prof[(h - 5 + 24) % 24] || 0), 0) : 0;
   const gcAt = (h) => (fd && fd.gc && prof && openShare && !shut(h) ? (fd.gc * (prof[(h - 5 + 24) % 24] || 0)) / openShare : 0);
-  const gcRows = fd && fd.gc && prof && openShare ? `<div class="lrow lcount gcrow"><div></div><div class="lname">GC previsti</div><div class="ltime" style="grid-column: span 2">${fd.gc}</div><div class="ltrack">${hours.map((h) => `<span>${gcAt(h) >= 0.5 ? Math.round(gcAt(h)) : ''}</span>`).join('')}</div></div>
+  const gcRows = fd && fd.gc && prof && openShare ? `<div class="lrow lcount gcrow"><div></div><div class="lname">GC's previsti</div><div class="ltime" style="grid-column: span 2">${fd.gc}</div><div class="ltrack">${hours.map((h) => `<span>${gcAt(h) >= 0.5 ? Math.round(gcAt(h)) : ''}</span>`).join('')}</div></div>
     ${ef && ef.g > 0 && Math.abs(ef.g - 1) > 0.005 ? `<div class="lrow lcount evrow"><div></div><div class="lname">di cui evento ⭐</div><div class="ltime" style="grid-column: span 2">${sgn(fd.gc - fd.gc / ef.g)}</div><div class="ltrack">${hours.map((h) => { const x = gcAt(h) - gcAt(h) / ef.g; return `<span>${Math.abs(x) >= 0.5 ? sgn(x) : ''}</span>`; }).join('')}</div></div>` : ''}` : '';
   const crewPresent = (h) => { let mx = 0; for (let m = h * 60; m < (h + 1) * 60; m += 15) mx = Math.max(mx, day_.filter((s) => typeOf(s) === 'CREW' && s.start <= m && s.end >= m + 15).length); return mx; };
   const counts = `<div class="countwrap"><div class="lsec"><h4>Ore per fascia oraria</h4>${head}
@@ -2148,7 +2148,7 @@ function renderGiornaliero() {
     <div class="lrow lcount"><div></div><div class="lname">Crew presenti (max)</div><div class="ltime" style="grid-column: span 2"></div><div class="ltrack">${hours.map((h) => `<span>${crewPresent(h)}</span>`).join('')}</div></div>${gcRows}</div></div>`;
   // riga di previsione in testa (in stampa sostituisce la colonna di destra)
   const im = fd && evImpact(fd, iso);
-  const fcLine = fd && (fd.sales || fd.gc || fd.crewHours) ? [fd.sales ? `Vendite previste <b>${Math.round(fd.sales).toLocaleString('it-IT')} €</b>` : '', fd.gc ? `GC <b>${fd.gc}</b>` : '', fd.crewHours ? `Ore totali <b>${fd.crewHours}h</b>` : '', im ? `⭐ ${esc(im.names)}: <b>${esc(impactTxt(im))}</b>` : ''].filter(Boolean).join(' · ') : '';
+  const fcLine = fd && (fd.sales || fd.gc || fd.crewHours) ? [fd.sales ? `Vendite previste <b>${Math.round(fd.sales).toLocaleString('it-IT')} €</b>` : '', fd.gc ? `GC's <b>${fd.gc}</b>` : '', fd.crewHours ? `Ore totali <b>${fd.crewHours}h</b>` : '', im ? `⭐ ${esc(im.names)}: <b>${esc(impactTxt(im))}</b>` : ''].filter(Boolean).join(' · ') : '';
 
   // colonna laterale
   // manager: il giorno senza turno (e senza assenza) è il loro riposo
@@ -2189,7 +2189,7 @@ function renderGiornaliero() {
       ${(() => { const fd = T.forecastDay((state.forecasts || {})[T.mondayOf(day)], T.dow(day) - 1);
         if (!fd || !(fd.sales || fd.gc || fd.crewHours)) return '';
         const im = evImpact(fd, T.toIso(day));
-        return `<div class="card print-hide"><h3>📈 Previsione</h3>${fd.sales ? `Vendite previste: <b>${Math.round(fd.sales).toLocaleString('it-IT')} €</b>${impLine(fd, day, 'sales') || '<br>'}` : ''}${fd.gc ? `GC: <b>${fd.gc}</b>${impLine(fd, day, 'gc') || '<br>'}` : ''}${fd.crewHours ? `Ore totali: <b>${fd.crewHours}h</b> <span class="small muted">(senza manager)</span>` : ''}${im ? `<div class="notice info small" style="margin-top:6px">⭐ ${esc(im.names)}: ${esc(im.closed ? 'locale chiuso' : impactTxt(im))} rispetto a un giorno normale</div>` : ''}${fd.canali && Object.keys(fd.canali).length ? `<details style="margin-top:6px"><summary class="small" style="cursor:pointer">Per canale</summary>${channelTable(fd)}</details>` : ''}</div>`; })()}
+        return `<div class="card print-hide"><h3>📈 Previsione</h3>${fd.sales ? `Vendite previste: <b>${Math.round(fd.sales).toLocaleString('it-IT')} €</b>${impLine(fd, day, 'sales') || '<br>'}` : ''}${fd.gc ? `GC's: <b>${fd.gc}</b>${impLine(fd, day, 'gc') || '<br>'}` : ''}${fd.crewHours ? `Ore totali: <b>${fd.crewHours}h</b> <span class="small muted">(senza manager)</span>` : ''}${im ? `<div class="notice info small" style="margin-top:6px">⭐ ${esc(im.names)}: ${esc(im.closed ? 'locale chiuso' : impactTxt(im))} rispetto a un giorno normale</div>` : ''}${fd.canali && Object.keys(fd.canali).length ? `<details style="margin-top:6px"><summary class="small" style="cursor:pointer">Per canale</summary>${channelTable(fd)}</details>` : ''}</div>`; })()}
       <div class="card print-hide"><h3>Coperture</h3><ul style="list-style:none;padding:0">${cov || '<li class="muted">Nessuna fascia</li>'}</ul></div>
       <div class="card"><h3>Riposi (${resting.length})</h3><ul>${resting.map((e) => `<li>${esc(T.fullName(e))}</li>`).join('') || '<li class="muted">nessuno</li>'}</ul></div>
       <div class="card"><h3>Ferie, malattie e assenze (${away.length})</h3><ul>${away.map((x) => `<li>${esc(T.fullName(x.e))} <span class="muted small">${T.absenceInfo(x.a.type).label}</span></li>`).join('') || '<li class="muted">nessuno</li>'}</ul></div>
@@ -2312,10 +2312,10 @@ function vlhGenNote(day) {
   const v = on ? T.vlhNeeds(state, day) : null;
   const n = (x) => String(x).replace('.', ',');
   let txt = '';
-  if (on && !v) txt = 'Per questo giorno mancano i clienti previsti ora per ora: i turni usano le fasce di Regole e le Ore totali.';
+  if (on && !v) txt = 'Per questo giorno mancano le transazioni previste ora per ora: i turni usano le fasce di Regole e le Ore totali.';
   else if (v) {
     txt = `Questo giorno la VLH chiede <b>${n(v.total)} ore</b> di posizioni (crew e sala)`;
-    if (v.budget != null) txt += v.trimmed.length ? `: servirebbero ${n(v.want)} ore ma le Ore totali scritte sono <b>${v.budget}</b>, quindi sono tolte ${v.trimmed.length} posizioni nelle ore con meno clienti.` : `, entro le Ore totali scritte (${v.budget}).`;
+    if (v.budget != null) txt += v.trimmed.length ? `: servirebbero ${n(v.want)} ore ma le Ore totali scritte sono <b>${v.budget}</b>, quindi sono tolte ${v.trimmed.length} posizioni nelle ore con meno transazioni.` : `, entro le Ore totali scritte (${v.budget}).`;
     else txt += '.';
   }
   return `<div class="card no-print notice info small" style="margin-bottom:10px">
@@ -2330,7 +2330,7 @@ function renderVLH() {
     <button class="btn" onclick="moveDay(1)">▶</button>
     <button class="btn" onclick="ui.day=T.todayDay();render()">Oggi</button>
     <input type="date" value="${T.toIso(day)}" onchange="if(this.value){ui.day=T.toDay(this.value);render()}">
-    <span class="small muted">GC orari da</span>
+    <span class="small muted">GC's orari da</span>
     <div class="seg"><button class="${(state.config.vlhFonte || 'nostra') === 'nostra' ? 'on' : ''}" onclick="state.config.vlhFonte='nostra';save();render()">Nostra previsione</button><button class="${state.config.vlhFonte === 'sb' ? 'on' : ''}" onclick="state.config.vlhFonte='sb';save();render()">SmartBusiness</button></div>
     <div class="seg">${(() => { const sh = vlhSheetsFor(day), std = sh === VLH_SHEETS_STD;
       const opts = sh.map((hs, k) => [std ? (k ? 'Cena 15–22' : 'Pranzo 8–15') : `${hs[0]}–${hs[hs.length - 1] + 1}`, k]).concat([[sh.length === 2 ? 'Tutte e due' : 'Tutte', sh.length]]);
@@ -2344,7 +2344,7 @@ function renderVLH() {
   if (VISTA && (!state.vlh || !state.vlh.giorni)) return nav + '<div class="card" style="padding:16px 20px"><h3 style="margin-top:0">Tabelle VLH non caricate</h3><p style="margin-bottom:0">Senza le tabelle la VLH non si può calcolare. Chiedi a chi prepara gli orari di caricarle: poi qui compare da sola.</p></div>';
   if (!state.vlh || !state.vlh.giorni) {
     return nav + `<div class="card" style="padding:16px 20px"><h3 style="margin-top:0">Tabelle VLH non caricate</h3>
-      <p>Carica i <b>file VLH del locale</b>, uno per giorno della settimana (es. LUN.xlsm, MART.xlsm … DOM.xlsm): selezionali tutti insieme. L'app legge le postazioni e da quanti clienti si aprono (foglio "Custom VLH Tables Format B"). I file restano sul tuo computer.</p>
+      <p>Carica i <b>file VLH del locale</b>, uno per giorno della settimana (es. LUN.xlsm, MART.xlsm … DOM.xlsm): selezionali tutti insieme. L'app legge le postazioni e da quante transazioni si aprono (foglio "Custom VLH Tables Format B"). I file restano sul tuo computer.</p>
       ${vlhUploadBtn('Carica i file VLH')}</div>`;
   }
   const ctx = T.makeCtx(state, T.mondayOf(day));
@@ -2400,7 +2400,7 @@ function renderVLH() {
         return `<td class="next vslot ${out ? 'fuori' : ''}" data-h="${h}" data-code="${p.code}"><div class="pos">${p.n} ${esc(p.name)}</div>${x ? `<div class="who man" data-h="${h}" data-code="${p.code}" data-id="${x.id}" onpointerdown="vlhDragStart(event)">${esc(x.name)}</div>` : ''}</td>`; }).join('')}</tr>`).join('')}`;
     return `<table class="vlh"><colgroup><col style="width:14px"><col style="width:46px">${hours.map(() => '<col>').join('')}</colgroup>${head}${areas}${foot}</table>`;
   };
-  return nav + genNote + `<p class="hint no-print">Tabelle VLH del ${esc(state.vlh.versione || '')} (${T.DOW_LONG[dow].toLowerCase()}) ${ib('vlh-help')}${anyMan ? ` · <a href="#" onclick="clearVlhGC(${day});return false">GC: torna alla previsione</a>` : ''}${anyMoved ? ` · <a href="#" onclick="clearVlhNomi(${day});return false">nomi: torna alla proposta automatica</a>` : ''}</p>
+  return nav + genNote + `<p class="hint no-print">Tabelle VLH del ${esc(state.vlh.versione || '')} (${T.DOW_LONG[dow].toLowerCase()}) ${ib('vlh-help')}${anyMan ? ` · <a href="#" onclick="clearVlhGC(${day});return false">GC's: torna alla previsione</a>` : ''}${anyMoved ? ` · <a href="#" onclick="clearVlhNomi(${day});return false">nomi: torna alla proposta automatica</a>` : ''}</p>
     ${SHEETS.filter((hs, k) => vlhSheet() === SHEETS.length || vlhSheet() === k).map((hs) => `<div class="card vlhsheet"><div class="vlhscroll">${sheet(hs)}</div></div>`).join('')}`;
 }
 
@@ -2904,7 +2904,7 @@ function channelTable(d) {
   const rows = Object.entries(d.canali).sort((a, b) => b[1].s - a[1].s).map(([c, q]) => `<tr><td>${esc(CANALI[c] || c)}</td>
     <td>${d.sales ? eur(d.sales * q.s) + ' €' : '—'} <span class="muted small">${Math.round(q.s * 100)}%</span></td>
     <td>${d.gc ? eur(d.gc * q.g) : '—'} <span class="muted small">${Math.round(q.g * 100)}%</span></td></tr>`).join('');
-  return `<table class="list small" style="margin:2px 0 6px"><thead><tr><th>Canale</th><th>Vendite</th><th>GC</th></tr></thead><tbody>${rows}</tbody></table>`;
+  return `<table class="list small" style="margin:2px 0 6px"><thead><tr><th>Canale</th><th>Vendite</th><th>GC's</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 function clearFc() { if (state.forecasts) delete state.forecasts[ui.ws]; save(); render(); }
 
@@ -2925,14 +2925,14 @@ function eventEffect(ev, iso) {
     const dh = T.dayHours(state.config, T.toDay(iso)), a0 = ev.apre ?? dh.open, b0 = ev.chiude ?? dh.close;
     let share = 0;
     prof.forEach((q, h) => { const a = (h + 5) * 60, b = a + 60; share += q * (Math.max(0, Math.min(b, a0) - a) + Math.max(0, b - Math.max(a, b0))) / 60; });
-    return { g: 1 - share, s: 1 - share, txt: `${pctTxt(1 - share)}: nelle ore in cui il locale è chiuso di solito entra il ${Math.round(share * 100)}% dei clienti` };
+    return { g: 1 - share, s: 1 - share, txt: `${pctTxt(1 - share)}: nelle ore in cui il locale è chiuso di solito entra il ${Math.round(share * 100)}% delle transazioni` };
   }
   if (ev.tipo === 'PARZIALE') {
     const prof = ((state.autoForecast || {}).profiloOrario || {})[String(T.dow(T.toDay(iso)))];
     if (!prof) return { g: 1, s: 1, txt: 'manca il profilo orario: carica le previsioni automatiche' };
     let share = 0;
     prof.forEach((q, h) => { const a = (h + 5) * 60, b = a + 60; share += q * Math.max(0, Math.min(b, ev.a) - Math.max(a, ev.da)) / 60; });
-    return { g: 1 - share, s: 1 - share, txt: `${pctTxt(1 - share)}: in quelle ore di solito entra il ${Math.round(share * 100)}% dei clienti` };
+    return { g: 1 - share, s: 1 - share, txt: `${pctTxt(1 - share)}: in quelle ore di solito entra il ${Math.round(share * 100)}% delle transazioni` };
   }
   const pg = ev.perGiorno && ev.perGiorno[iso];
   if (pg != null && pg !== '') { const f = 1 + pg / 100; return { g: f, s: f, txt: `${pctTxt(f)} (indicato da te per questo giorno)` }; }
@@ -2942,7 +2942,7 @@ function eventEffect(ev, iso) {
     const vals = (ev.confronto || []).map((c) => [isoAdd(c, off), histIdx(isoAdd(c, off))]).filter(([, v]) => v && v[0] > 0);
     if (!vals.length) return { g: 1, s: 1, txt: 'nessun dato storico per le date di confronto' };
     const g = vals.reduce((t, [, v]) => t + v[0], 0) / vals.length, sv = vals.reduce((t, [, v]) => t + v[1], 0) / vals.length;
-    return { g, s: sv, txt: `${pctTxt(g)} clienti, come negli anni scorsi (${vals.map(([c, v]) => `${itIso(c)} ${pctTxt(v[0])}`).join(', ')})` };
+    return { g, s: sv, txt: `${pctTxt(g)} transazioni, come negli anni scorsi (${vals.map(([c, v]) => `${itIso(c)} ${pctTxt(v[0])}`).join(', ')})` };
   }
   return { g: 1, s: 1, txt: 'indica l\'effetto in %' };
 }
@@ -2950,7 +2950,7 @@ function eventEffect(ev, iso) {
 function evSummary(ev) {
   const days = []; for (let d = T.toDay(ev.dal); d <= T.toDay(ev.al || ev.dal); d++) days.push(eventEffect(ev, T.toIso(d)));
   const gs = days.map((x) => x.g), mn = Math.min(...gs), mx = Math.max(...gs);
-  return days.length > 1 && mx - mn > 0.005 ? `da ${pctTxt(mn)} a ${pctTxt(mx)} clienti, diverso giorno per giorno (primo giorno: ${days[0].txt})` : days[0].txt;
+  return days.length > 1 && mx - mn > 0.005 ? `da ${pctTxt(mn)} a ${pctTxt(mx)} transazioni, diverso giorno per giorno (primo giorno: ${days[0].txt})` : days[0].txt;
 }
 /**
  * Impatto degli eventi su un giorno rispetto alla previsione normale: { names, closed, gc: { delta, pct, manual }, sales: {...} }.
@@ -2982,7 +2982,7 @@ const sgn = (x) => (x >= 0 ? '+' : '−') + Math.abs(Math.round(x)).toLocaleStri
 function impactTxt(im, what = 'both') {
   if (!im) return '';
   if (im.closed) return `${im.names}: locale chiuso`;
-  const g = im.gc && `${sgn(im.gc.delta)} GC (${pctTxt(1 + im.gc.pct)})`, v = im.sales && `${sgn(im.sales.delta)} € (${pctTxt(1 + im.sales.pct)})`;
+  const g = im.gc && `${sgn(im.gc.delta)} GC's (${pctTxt(1 + im.gc.pct)})`, v = im.sales && `${sgn(im.sales.delta)} € (${pctTxt(1 + im.sales.pct)})`;
   return [what !== 'sales' && g, what !== 'gc' && v].filter(Boolean).join(' · ');
 }
 /** Effetto di tutti gli eventi di un giorno (null se nessun evento). */
@@ -3038,7 +3038,7 @@ function evTags(day) {
 }
 /** Orario ridotto in breve: "apre 9:00 · chiude 20:30". */
 const orarioTxt = (ev) => [ev.apre != null ? `apre ${T.fmtTime(ev.apre)}` : '', ev.chiude != null ? `chiude ${T.fmtTime(ev.chiude)}` : ''].filter(Boolean).join(' · ');
-/** Suggerimenti dallo storico per i prossimi 4 mesi: festività in cui il locale era chiuso, periodi con molti più clienti.
+/** Suggerimenti dallo storico per i prossimi 4 mesi: festività in cui il locale era chiuso, periodi con molte più transazioni.
  *  Si suggerisce solo quando lo stesso schema c'è in tutti e due gli anni passati; i giorni vicini diventano un unico periodo. */
 const FESTE = { '01-01': 'Capodanno', '01-06': 'Epifania', '04-25': 'Festa della Liberazione', '05-01': 'Festa del lavoro', '06-02': 'Festa della Repubblica', '08-15': 'Ferragosto', '11-01': 'Ognissanti', '12-08': 'Immacolata', '12-24': 'Vigilia di Natale', '12-25': 'Natale', '12-26': 'Santo Stefano', '12-31': 'San Silvestro' };
 function eventSuggestions() {
@@ -3066,7 +3066,7 @@ function eventSuggestions() {
     const m = +iso.slice(5, 7), bf = m === 11 && g.to - g.from <= 6 && [...Array(g.to - g.from + 1)].some((_, i) => { const dd = g.from + i, dt = new Date(dd * 864e5); return T.dow(dd) === 5 && dt.getUTCDate() >= 22 && dt.getUTCDate() <= 28; });
     const nome = g.tipo === 'CHIUSURA' ? feste.join(' e ') || 'Festività' : bf ? 'Black Friday' : m === 12 && iso.slice(8) >= '15' ? 'Periodo natalizio' : feste[0] || 'Giornate speciali';
     const perche = g.tipo === 'CHIUSURA' ? 'il locale era chiuso negli stessi giorni degli ultimi due anni'
-      : `negli ultimi due anni questi giorni hanno avuto molti più clienti del normale (fino a ${pctTxt(g.top)})`;
+      : `negli ultimi due anni questi giorni hanno avuto molte più transazioni del normale (fino a ${pctTxt(g.top)})`;
     // confronto: stesso giorno della settimana per i periodi, stessa data per le feste a data fissa
     const fissa = feste.length && g.tipo === 'EVENTO' && !bf;
     return { iso, al, tipo: g.tipo, nome, perche, confronto: g.tipo === 'EVENTO' ? (fissa ? [yAgo(iso, 1), yAgo(iso, 2)] : [isoAdd(iso, -364), isoAdd(iso, -728)]) : [] };
@@ -3215,7 +3215,7 @@ function renderPrevisioni() {
   const dayRows = DAYS7.map((k) => {
     const d = f.days[k], hasCh = !!(d.canali && Object.keys(d.canali).length);
     const head = hasCh
-      ? `<button class="link" style="white-space:nowrap" title="Mostra vendite e GC per canale" onclick="ui.fcOpen=${open === k ? 'null' : `{ws:${ui.ws},k:${k}}`};render()"><b>${T.shortDate(ui.ws + k)}</b> ${open === k ? '▾' : '▸'}</button>`
+      ? `<button class="link" style="white-space:nowrap" title="Mostra vendite e GC's per canale" onclick="ui.fcOpen=${open === k ? 'null' : `{ws:${ui.ws},k:${k}}`};render()"><b>${T.shortDate(ui.ws + k)}</b> ${open === k ? '▾' : '▸'}</button>`
       : `<b>${T.shortDate(ui.ws + k)}</b>`;
     const evs = evTags(ui.ws + k);
     return `<tr${k === 4 ? ' style="border-top:2px solid var(--line)"' : ''}><td>${head}${evs ? `<div style="margin-top:3px">${evs}</div>` : ''}</td>
@@ -3240,7 +3240,7 @@ function renderPrevisioni() {
   <h2>Previsioni ${ib('previsioni')}</h2>
   ${af ? `<div class="notice info" style="margin-bottom:10px">📈 Previsioni automatiche aggiornate ${esc(fmtWhen(af.at))}, con i dati fino al ${esc(af.upTo ? af.upTo.split('-').reverse().join('/') : '—')} ${ib('prev-auto')}${errs ? `<br><span class="small">Errore medio delle ultime 8 settimane: ${errs}</span>` : ''}</div>` : ''}
   <div class="card section">
-    <table class="list" style="max-width:760px"><thead><tr><th>Giorno</th><th>Vendite previste (€)</th><th>GC</th><th>GC SmartBusiness</th><th>Ore totali*</th></tr></thead><tbody>${dayRows}</tbody></table>
+    <table class="list" style="max-width:760px"><thead><tr><th>Giorno</th><th>Vendite previste (€)</th><th>GC's</th><th>GC's SmartBusiness</th><th>Ore totali*</th></tr></thead><tbody>${dayRows}</tbody></table>
     <p class="small muted" style="margin:6px 0 0">* Ore totali = hospitality + crew + doppi turni, come il totale del lineare, <b>senza le ore manager</b> (le "Crew Hours" aziendali meno le ore manager).</p>
     <div class="row small" style="margin-top:8px"><span class="muted">Scorciatoie:</span>
       <button class="link" onclick="fillFc(0,[1,3])">copia il lunedì su mar–gio</button> ·
@@ -3409,7 +3409,7 @@ function renderFormazione() {
   }).join('');
   return `
   <h2>Formazione ${ib('formazione')}</h2>
-  <div class="notice warn" style="margin-bottom:10px"><b>🎓 In formazione</b>: chi sta ancora imparando non può fare apertura o chiusura da solo/a. In quelle fasce non conta per i minimi e deve avere accanto, nella stessa postazione, una persona già formata. Se metti la data "fino al", dal giorno dopo torna a contare normalmente.
+  <div class="notice warn" style="margin-bottom:10px"><b>🎓 In formazione</b>: chi sta ancora imparando non può fare apertura o chiusura da solo/a. In quelle fasce non conta per i minimi e deve avere accanto, nella stessa postazione, un Buddy. Se metti la data "fino al", dal giorno dopo torna a contare normalmente.
     ${trainees.length ? `<div style="margin-top:6px">Ora in formazione: ${trainees.map((e) => `<b>${esc(T.fullName(e))}</b>${e.traineeUntil != null ? ` (fino al ${T.itDate(e.traineeUntil)}${e.traineeUntil < today ? ', finita' : ''})` : ''}`).join(', ')}</div>` : ''}</div>
   <p>Formati → ${counts}</p>
   <div class="card"><table class="list"><thead><tr><th>Nome</th>${T.CREW_STATIONS.map((st) => `<th style="text-align:center">${T.STATIONS[st].label}</th>`).join('')}<th>In formazione (affiancato)</th></tr></thead><tbody>${rows}</tbody></table></div>
@@ -3960,10 +3960,10 @@ const TOUR = [
   { v: 'formazione', el: () => tq('#app table.list'), t: 'Formazione', x: 'Spunta le postazioni in cui ognuno è formato: il generatore mette le persone solo dove sanno lavorare. Qui programmi anche gli <b>affiancamenti</b> di chi impara ad aprire o a chiudere.' },
   { v: 'aperture', el: () => tq('#app table.list'), t: 'Aperture e chiusure', x: 'Segna chi può aprire e chiudere ogni postazione: le squadre di apertura e chiusura si fanno solo con queste persone.' },
   { v: 'ferie', el: () => tq('#app .card.section'), t: 'Ferie e assenze', x: 'Ferie, malattie e infortuni, anche dei manager (104 e congedi si segnano in Turni, dalla casella del giorno). In quei giorni il generatore non usa la persona e le ore della settimana calano da sole.' },
-  { v: 'previsioni', n: 1, el: () => tBtn('Scarica da SmartBusiness') || tBtn('Dati SmartBusiness aggiornati') || tBtn('Carica i file SmartBusiness'), t: 'Dati da SmartBusiness', x: 'I report arrivano nell\'app con un pulsante da mettere nei preferiti di Chrome: la prima volta c\'è la spiegazione passo per passo. Propone solo i giorni che mancano, poi clienti e vendite previsti si calcolano da soli.' },
-  { v: 'previsioni', el: () => tq('#app table.list'), t: 'Previsioni', x: 'Clienti, vendite e <b>ore totali</b> di ogni giorno. Puoi correggere tutto a mano: il tuo numero resta. Le ore totali dicono al generatore quante ore usare.' },
+  { v: 'previsioni', n: 1, el: () => tBtn('Scarica da SmartBusiness') || tBtn('Dati SmartBusiness aggiornati') || tBtn('Carica i file SmartBusiness'), t: 'Dati da SmartBusiness', x: 'I report arrivano nell\'app con un pulsante da mettere nei preferiti di Chrome: la prima volta c\'è la spiegazione passo per passo. Propone solo i giorni che mancano, poi transazioni e vendite previste si calcolano da soli.' },
+  { v: 'previsioni', el: () => tq('#app table.list'), t: 'Previsioni', x: 'Transazioni, vendite e <b>ore totali</b> di ogni giorno. Puoi correggere tutto a mano: il tuo numero resta. Le ore totali dicono al generatore quante ore usare.' },
   { v: 'previsioni', n: 1, el: () => tH3('Eventi e chiusure'), t: 'Eventi e chiusure', x: 'Segna chiusure, orari diversi (per esempio la vigilia) ed eventi in zona: previsioni, ore e turni di quei giorni si adattano da soli.' },
-  { v: 'vlh', el: () => tq('#app .vlhsheet') || tBtn('Carica i file VLH'), t: 'VLH', x: 'Le postazioni da aprire ora per ora secondo i clienti previsti. Si caricano i file VLH del locale (uno per giorno) e il generatore crea i turni per coprirle.' },
+  { v: 'vlh', el: () => tq('#app .vlhsheet') || tBtn('Carica i file VLH'), t: 'VLH', x: 'Le postazioni da aprire ora per ora secondo le transazioni previste. Si caricano i file VLH del locale (uno per giorno) e il generatore crea i turni per coprirle.' },
   { v: 'turni', pre: () => { ui.type = 'CREW'; ui.checks = false; }, el: () => tBtn('Genera turni'), t: 'Genera turni', x: 'Prepara la settimana: prima i manager, poi crew e hospitality, rispettando contratti, riposi, richieste accettate e regole del locale. Se manca qualcosa (VLH, previsioni, formazioni) ti avvisa prima.' },
   { v: 'turni', pre: () => { ui.type = 'CREW'; ui.checks = false; }, el: () => tq('#app table.grid') || tq('#app .card'), t: 'La settimana', x: 'In alto vedi la copertura di ogni fascia. Sotto, ogni riga è una persona e ogni colonna un giorno: clicca una casella per cambiare o aggiungere un turno. Rosso = errore, giallo = avviso.' },
   { v: 'turni', pre: () => { ui.type = 'CREW'; ui.checks = false; }, el: () => tq('#app .chipbtn'), t: 'Controlli', x: 'Clicca qui per aprire l\'elenco di errori e avvisi. <b>Risolvi problemi</b>, lì accanto, prova a sistemare gli errori da solo.' },

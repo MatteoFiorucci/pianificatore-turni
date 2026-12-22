@@ -109,7 +109,7 @@
       } else if (t === 'vn') vlh.push(n); else if (t === 'gc') gc.push(`${n}:00${v === null ? '' : ' = ' + v}`);
     }
     if (vlh.length) out.push(`VLH: nomi spostati alle ${vlh.map((h) => h + ':00').join(', ')}`);
-    if (gc.length) out.push(`VLH: clienti ${gc.join(', ')}`);
+    if (gc.length) out.push(`VLH: GC's ${gc.join(', ')}`);
     return out;
   }
 
