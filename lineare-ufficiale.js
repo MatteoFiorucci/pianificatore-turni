@@ -219,5 +219,44 @@
   }
   window.addEventListener('beforeprint', prepara);
   window.addEventListener('afterprint', () => { const x = document.getElementById('lin-uff'); if (x) x.remove(); });
-  window.LineareUfficiale = { svg, prepara };
+  /**
+   * Il lineare ufficiale come file PDF (A4 verticale), senza passare dalla stampa: il foglio si disegna a 300 dpi e si
+   * mette in un PDF fatto qui (un'immagine per pagina, compressa senza perdere qualità). Restituisce un Blob.
+   */
+  async function pdf(day) {
+    const DPI = 300, mm = DPI / 25.4, PW = Math.round(210 * mm), PH = Math.round(297 * mm);
+    const src = svg(day).replace('<svg ', `<svg width="${Math.round(W * mm)}" height="${Math.round(H * mm)}" `);
+    const img = new Image(), url = URL.createObjectURL(new Blob([src], { type: 'image/svg+xml' }));
+    try { await new Promise((ok, ko) => { img.onload = ok; img.onerror = () => ko(new Error('Disegno del lineare non riuscito')); img.src = url; }); }
+    finally { URL.revokeObjectURL(url); }
+    const c = document.createElement('canvas'); c.width = PW; c.height = PH;
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, PW, PH);
+    g.drawImage(img, Math.round(6 * mm), Math.round(6 * mm), Math.round(W * mm), Math.round(H * mm));
+    const px = g.getImageData(0, 0, PW, PH).data, rgb = new Uint8Array(PW * PH * 3);
+    for (let i = 0, j = 0; i < px.length; i += 4, j += 3) { rgb[j] = px[i]; rgb[j + 1] = px[i + 1]; rgb[j + 2] = px[i + 2]; }
+    let dati, filtro;
+    if (typeof CompressionStream === 'function') { dati = new Uint8Array(await new Response(new Blob([rgb]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer()); filtro = '/FlateDecode'; }
+    else { dati = new Uint8Array(await (await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.95))).arrayBuffer()); filtro = '/DCTDecode'; }
+    // PDF minimo: catalogo, pagine, pagina, immagine, disegno
+    const enc = (t) => new TextEncoder().encode(t), parti = [], pos = [];
+    let n = 0; const add = (x) => { const b = typeof x === 'string' ? enc(x) : x; parti.push(b); n += b.length; };
+    const obj = (k, corpo, flusso) => { pos[k] = n; add(`${k} 0 obj\n${corpo}\n`); if (flusso) { add('stream\n'); add(flusso); add('\nendstream\n'); } add('endobj\n'); };
+    const disegno = enc('q 595.28 0 0 841.89 0 0 cm /Im0 Do Q');
+    add('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+    obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+    obj(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+    obj(3, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>');
+    obj(4, `<< /Type /XObject /Subtype /Image /Width ${PW} /Height ${PH} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter ${filtro} /Length ${dati.length} >>`, dati);
+    obj(5, `<< /Length ${disegno.length} >>`, disegno);
+    const xref = n;
+    add(`xref\n0 6\n0000000000 65535 f \n${pos.slice(1).map((p) => String(p).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+    return new Blob(parti, { type: 'application/pdf' });
+  }
+  /** Nome del file: "Lineare Collestrada 22-12-2026.pdf" */
+  function nomeFile(day) {
+    const p = new Date(day * 864e5), d = (x) => String(x).padStart(2, '0');
+    const loc = String((state.config || {}).storeName || '').replace(/[\\/:*?"<>|]+/g, ' ').trim();
+    return `Lineare ${loc ? loc + ' ' : ''}${d(p.getUTCDate())}-${d(p.getUTCMonth() + 1)}-${p.getUTCFullYear()}.pdf`;
+  }
+  window.LineareUfficiale = { svg, prepara, pdf, nomeFile };
 })();

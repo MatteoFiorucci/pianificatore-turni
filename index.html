@@ -583,23 +583,23 @@
 <div id="modal"></div>
 <div id="toast" class="no-print"></div>
 
-<script src="icone.js?v=202612211218"></script>
-<script src="turni-storico.js?v=202612211218"></script>
-<script src="turni-core.js?v=202612211218"></script>
-<script src="turni-manager.js?v=202612211218"></script>
-<script src="turni-vlh.js?v=202612211218"></script>
+<script src="icone.js?v=202612221317"></script>
+<script src="turni-storico.js?v=202612221317"></script>
+<script src="turni-core.js?v=202612221317"></script>
+<script src="turni-manager.js?v=202612221317"></script>
+<script src="turni-vlh.js?v=202612221317"></script>
 <!-- file con i dati reali del personale: esiste solo sul computer del manager, online non c'è (e l'app parte vuota) -->
 <script src="privato/turni-privato.js" onerror="this.remove()"></script>
-<script src="turni-data.js?v=202612211218"></script>
-<script src="turni-cloud-config.js?v=202612211218"></script>
-<script src="turni-cloud.js?v=202612211218"></script>
-<script src="turni-cripto.js?v=202612211218"></script>
-<script src="turni-scadenza.js?v=202612211218"></script>
-<script src="turni-modifiche.js?v=202612211218"></script>
-<script src="riepilogo.js?v=202612211218"></script>
-<script src="importa-personale.js?v=202612211218"></script>
-<script src="turni-sb.js?v=202612211218"></script>
-<script src="lineare-ufficiale.js?v=202612211218"></script>
+<script src="turni-data.js?v=202612221317"></script>
+<script src="turni-cloud-config.js?v=202612221317"></script>
+<script src="turni-cloud.js?v=202612221317"></script>
+<script src="turni-cripto.js?v=202612221317"></script>
+<script src="turni-scadenza.js?v=202612221317"></script>
+<script src="turni-modifiche.js?v=202612221317"></script>
+<script src="riepilogo.js?v=202612221317"></script>
+<script src="importa-personale.js?v=202612221317"></script>
+<script src="turni-sb.js?v=202612221317"></script>
+<script src="lineare-ufficiale.js?v=202612221317"></script>
 <script>
 'use strict';
 const T = window.Turni;
@@ -2173,6 +2173,7 @@ function renderGiornaliero() {
     <div class="spacer"></div>
     ${compactOn() ? '' : `${VISTA ? '' : `<button class="btn" onclick="ui.ws=T.mondayOf(ui.day);go('turni')">Vai alla settimana</button>`}
     <button class="btn primary" onclick="window.print()">🖨 Stampa</button>`}
+    <button class="btn ${compactOn() ? 'primary' : ''}" onclick="salvaPdf(${day})" title="Salva il lineare ufficiale come file PDF, da mandare per email">📄 Salva PDF</button>
   </div>
   <div class="daily">
     <div class="card sheet ${editing ? 'editing' : ''}">
@@ -2196,6 +2197,24 @@ function renderGiornaliero() {
       ${VISTA ? '' : `<div class="card no-print"><h3>Problemi del giorno (${vs.length})</h3>${vs.map((v) => `<div class="prob"><span class="dot ${v.sev}"></span><div class="small">${esc(v.msg)}</div></div>`).join('') || '<p class="muted small">Nessuno</p>'}</div>`}
     </div>
   </div>`;
+}
+
+/** Lineare ufficiale in PDF: si scarica il file (sul telefono si apre la condivisione), poi si manda per email da dove si vuole. */
+async function salvaPdf(day) {
+  showModal('<h3>📄 Preparo il PDF…</h3><p class="muted">Qualche secondo.</p>');
+  let blob, nome = LineareUfficiale.nomeFile(day);
+  try { blob = await LineareUfficiale.pdf(day); } catch (e) { return showModal(`<h3>⚠️ PDF non riuscito</h3><p>${esc(e.message)}. Puoi usare <b>Stampa</b> e scegliere "Salva come PDF".</p><div class="actions"><button class="btn primary" onclick="closeModal()">OK</button></div>`); }
+  const file = typeof File === 'function' ? new File([blob], nome, { type: 'application/pdf' }) : null;
+  if (COMPACT && file && navigator.canShare && navigator.canShare({ files: [file] })) { // telefono e tablet: condividi (Mail, WhatsApp, File…)
+    closeModal();
+    try { await navigator.share({ files: [file], title: nome.replace(/\.pdf$/, '') }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  const ogg = nome.replace(/\.pdf$/, ''), corpo = `In allegato il lineare di ${T.DOW_LONG[T.dow(day)].toLowerCase()} ${T.itDate(day)}.`;
+  showModal(`<h3>✅ PDF salvato</h3><p>Il file <b>${esc(nome)}</b> è nella cartella <b>Download</b>.</p>
+    <p class="muted small">Per mandarlo: apri la tua email, scegli i destinatari e allega il file. Con il pulsante qui sotto l'email si apre già con oggetto e testo.</p>
+    <div class="actions"><button class="btn" onclick="closeModal()">Chiudi</button><a class="btn primary" style="text-decoration:none" href="mailto:?subject=${encodeURIComponent(ogg)}&body=${encodeURIComponent(corpo)}" onclick="setTimeout(closeModal, 300)">✉️ Scrivi l'email</a></div>`);
 }
 
 // ================= VLH (posizionamento del turno) =================
