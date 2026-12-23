@@ -583,23 +583,23 @@
 <div id="modal"></div>
 <div id="toast" class="no-print"></div>
 
-<script src="icone.js?v=202612221336"></script>
-<script src="turni-storico.js?v=202612221336"></script>
-<script src="turni-core.js?v=202612221336"></script>
-<script src="turni-manager.js?v=202612221336"></script>
-<script src="turni-vlh.js?v=202612221336"></script>
+<script src="icone.js?v=202612231903"></script>
+<script src="turni-storico.js?v=202612231903"></script>
+<script src="turni-core.js?v=202612231903"></script>
+<script src="turni-manager.js?v=202612231903"></script>
+<script src="turni-vlh.js?v=202612231903"></script>
 <!-- file con i dati reali del personale: esiste solo sul computer del manager, online non c'è (e l'app parte vuota) -->
 <script src="privato/turni-privato.js" onerror="this.remove()"></script>
-<script src="turni-data.js?v=202612221336"></script>
-<script src="turni-cloud-config.js?v=202612221336"></script>
-<script src="turni-cloud.js?v=202612221336"></script>
-<script src="turni-cripto.js?v=202612221336"></script>
-<script src="turni-scadenza.js?v=202612221336"></script>
-<script src="turni-modifiche.js?v=202612221336"></script>
-<script src="riepilogo.js?v=202612221336"></script>
-<script src="importa-personale.js?v=202612221336"></script>
-<script src="turni-sb.js?v=202612221336"></script>
-<script src="lineare-ufficiale.js?v=202612221336"></script>
+<script src="turni-data.js?v=202612231903"></script>
+<script src="turni-cloud-config.js?v=202612231903"></script>
+<script src="turni-cloud.js?v=202612231903"></script>
+<script src="turni-cripto.js?v=202612231903"></script>
+<script src="turni-scadenza.js?v=202612231903"></script>
+<script src="turni-modifiche.js?v=202612231903"></script>
+<script src="riepilogo.js?v=202612231903"></script>
+<script src="importa-personale.js?v=202612231903"></script>
+<script src="turni-sb.js?v=202612231903"></script>
+<script src="lineare-ufficiale.js?v=202612231903"></script>
 <script>
 'use strict';
 const T = window.Turni;
@@ -2059,8 +2059,9 @@ function saveMgrDay(rest) {
 
 // ================= GIORNALIERO (lineare) =================
 function openDaily(day) { ui.day = day; go('giornaliero'); }
-function moveDay(n) { ui.day += n; render(); }
+function moveDay(n) { if (VISTA) return; ui.day += n; render(); }
 function renderGiornaliero() {
+  if (VISTA) ui.day = T.todayDay(); // gli altri manager vedono solo il giorno di oggi
   const day = ui.day, cfg = state.config;
   const ctx = T.makeCtx(state, T.mondayOf(day));
   const dh = T.dayHours(cfg, day); // orario del locale di quel giorno (anche 24h)
@@ -2163,11 +2164,11 @@ function renderGiornaliero() {
 
   return `
   <div class="toolbar">
-    <button class="btn" onclick="moveDay(-1)">◀</button>
+    ${VISTA ? `<div class="week">Oggi, ${T.DOW_LONG[T.dow(day)].toLowerCase()} ${T.itDate(day)}</div>` : `<button class="btn" onclick="moveDay(-1)">◀</button>
     <div class="week">${T.DOW_LONG[T.dow(day)]} ${T.itDate(day)}</div>
     <button class="btn" onclick="moveDay(1)">▶</button>
     <button class="btn" onclick="ui.day=T.todayDay();render()">Oggi</button>
-    <input type="date" value="${T.toIso(day)}" onchange="if(this.value){ui.day=T.toDay(this.value);render()}">
+    <input type="date" value="${T.toIso(day)}" onchange="if(this.value){ui.day=T.toDay(this.value);render()}">`}
     <div class="seg"><button class="${byArea ? '' : 'on'}" onclick="ui.groupBy='ruolo';render()">Per ruolo</button><button class="${byArea ? 'on' : ''}" onclick="ui.groupBy='area';render()">Per area</button></div>
     ${!puo ? '' : `<button class="btn" onclick="linAggiungi(${day})" title="Mette in turno una persona che oggi non c'era, per esempio chi viene a sostituire">+ Persona</button><button class="btn ${editing ? 'primary' : ''}" onclick="ui.dragEdit=!ui.dragEdit;render()" title="Sposta e allunga i turni trascinandoli (anche con il dito sul tablet)">${editing ? '✓ Fine modifica' : '✋ Modifica trascinando'}</button>`}
     <div class="spacer"></div>
@@ -2323,13 +2324,14 @@ function vlhGenNote(day) {
     ${txt ? `<div style="margin-top:4px">${txt}</div>` : ''}</div>`;
 }
 function renderVLH() {
+  if (VISTA) ui.day = T.todayDay();
   const day = ui.day, dow = T.dow(day), V = VLH();
   const nav = `<div class="toolbar">
-    <button class="btn" onclick="moveDay(-1)">◀</button>
+    ${VISTA ? `<div class="week">Oggi, ${T.DOW_LONG[dow].toLowerCase()} ${T.itDate(day)}</div>` : `<button class="btn" onclick="moveDay(-1)">◀</button>
     <div class="week">${T.DOW_LONG[dow]} ${T.itDate(day)}</div>
     <button class="btn" onclick="moveDay(1)">▶</button>
     <button class="btn" onclick="ui.day=T.todayDay();render()">Oggi</button>
-    <input type="date" value="${T.toIso(day)}" onchange="if(this.value){ui.day=T.toDay(this.value);render()}">
+    <input type="date" value="${T.toIso(day)}" onchange="if(this.value){ui.day=T.toDay(this.value);render()}">`}
     <span class="small muted">GC's orari da</span>
     <div class="seg"><button class="${(state.config.vlhFonte || 'nostra') === 'nostra' ? 'on' : ''}" onclick="state.config.vlhFonte='nostra';save();render()">Nostra previsione</button><button class="${state.config.vlhFonte === 'sb' ? 'on' : ''}" onclick="state.config.vlhFonte='sb';save();render()">SmartBusiness</button></div>
     <div class="seg">${(() => { const sh = vlhSheetsFor(day), std = sh === VLH_SHEETS_STD;
@@ -4962,8 +4964,8 @@ window.addEventListener('beforeunload', (e) => {
 // era all'ultimo salvataggio, per capire cosa è cambiato; state.linCur = quante righe del registro sono già nei dati.
 const lin = { coda: [], foto: {}, sess: null, stato: '', fatte: 0, run: Promise.resolve(), giro: 0 };
 const linGiorni = () => { const t = T.todayDay(); return [t - 1, t, t + 1]; };
-/** Si può cambiare questo giorno? Chi fa gli orari sempre; gli altri manager solo ieri, oggi e domani, se pubblicati. */
-const linPuo = (day) => !VISTA || !!(ui.vista && lin.sess && state.linKey && linGiorni().includes(day) && ui.vista.weeks.includes(T.mondayOf(day)));
+/** Si può cambiare questo giorno? Chi fa gli orari sempre; gli altri manager vedono e cambiano solo oggi, se pubblicato. */
+const linPuo = (day) => !VISTA || !!(ui.vista && lin.sess && state.linKey && day === T.todayDay() && ui.vista.weeks.includes(T.mondayOf(day)));
 const linCodaKey = () => 'turni-lineare-coda-' + APP_STORE;
 const linTieni = () => { try { if (lin.coda.length) localStorage.setItem(linCodaKey(), JSON.stringify(lin.coda)); else localStorage.removeItem(linCodaKey()); } catch (e) { /* niente */ } };
 const linDopo = (f) => (lin.run = lin.run.then(f, f)); // una cosa alla volta
@@ -5147,7 +5149,7 @@ async function vistaCarica(zitto) {
 function vistaNotice() {
   const v = ui.vista || { weeks: [] }, ws = T.mondayOf(ui.day), past = v.from != null && ui.day < (v.weeks[0] ?? T.mondayOf(T.todayDay()) - 7) && ui.day >= v.from;
   const missing = !v.weeks.includes(ws) && !past;
-  return `<div class="notice ${missing ? 'warn' : 'info'} no-print" style="margin-bottom:12px">${linPuo(ui.day) ? '✏️ <b>Puoi modificare questo giorno</b>: allunghi, cambi, malati e VLH. Le modifiche arrivano agli altri manager e a chi prepara gli orari.' : '👁 <b>Sola lettura</b>: qui puoi guardare e stampare. Si possono modificare solo ieri, oggi e domani.'}${v.at ? ` <span class="muted">Orari del ${fmtWhen(v.at)}.</span>` : ''}
+  return `<div class="notice ${missing ? 'warn' : 'info'} no-print" style="margin-bottom:12px">${linPuo(ui.day) ? '✏️ <b>Puoi modificare il lineare di oggi</b>: allunghi, cambi, malati e VLH. Le modifiche arrivano agli altri manager e a chi prepara gli orari.' : '👁 <b>Sola lettura</b>: qui puoi guardare e stampare. Si può modificare solo il giorno di oggi.'}${v.at ? ` <span class="muted">Orari del ${fmtWhen(v.at)}.</span>` : ''}
     ${missing ? `<br><b>La settimana del ${T.itDate(ws)} non è ancora pubblicata</b>: qui non ci sono i suoi turni.` : ''}</div>`;
 }
 // Chi deve ancora ricevere il suo orario: si segna in questo browser PRIMA di mandare e si toglie quando è arrivato. Se la

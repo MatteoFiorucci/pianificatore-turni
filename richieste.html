@@ -66,10 +66,10 @@
 <body>
 <header><div class="row" style="margin:0"><h1><img src="icone/edison.svg" alt="">EDISON</h1><div id="hdrbtn" style="display:none;gap:6px"><button class="light" style="padding:6px 10px;font-size:13px" onclick="tab='password';msg='';render()">🔑 Password</button><button class="light" style="padding:6px 10px;font-size:13px" onclick="logout()">Esci</button></div></div><p id="hello"></p></header>
 <main id="app"></main>
-<script src="icone.js?v=202612221336"></script>
-<script src="turni-cloud-config.js?v=202612221336"></script>
-<script src="turni-cripto.js?v=202612221336"></script>
-<script src="turni-scadenza.js?v=202612221336"></script>
+<script src="icone.js?v=202612231903"></script>
+<script src="turni-cloud-config.js?v=202612231903"></script>
+<script src="turni-cripto.js?v=202612231903"></script>
+<script src="turni-scadenza.js?v=202612231903"></script>
 <script>
 'use strict';
 /*
@@ -280,7 +280,7 @@ function turniView() {
   const nav = all.length > 1 ? `<div class="row" style="margin:0 0 10px;gap:8px"><button class="light" ${i > 0 ? '' : 'disabled'} onclick="selWeek=${i > 0 ? all[i - 1].ws : selWeek};render()">◀ Prima</button><button class="light" ${i < all.length - 1 ? '' : 'disabled'} onclick="selWeek=${i < all.length - 1 ? all[i + 1].ws : selWeek};render()">Dopo ▶</button></div>` : '';
   return `${upd}${orarioErr ? `<div class="notice err">${orarioErr}</div>` : ''}${msgsBox()}${vistaBtn()}${chips}${nav}${weekCard(w, true)}${calBox(w, all)}`;
 }
-/** Manager: lineare e VLH di tutto il locale: ieri, oggi e domani si modificano (si stampano anche dal PC). */
+/** Manager: lineare e VLH di oggi di tutto il locale: si modificano e si stampano anche dal PC. */
 const vistaBtn = () => (isMgr() ? `<button class="light" style="width:100%;margin:0 0 10px;padding:12px" onclick="location.href='index.html?s=' + encodeURIComponent(STORE) + '&vista=1'">📋 Lineare e VLH del locale</button>` : '');
 // ---- turni nel calendario del telefono (file .ics): con un promemoria prima di ogni turno, al posto delle notifiche ----
 const ALARM_KEY = 'turni-promemoria';
