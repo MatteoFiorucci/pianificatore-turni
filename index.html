@@ -583,23 +583,23 @@
 <div id="modal"></div>
 <div id="toast" class="no-print"></div>
 
-<script src="icone.js?v=202612231903"></script>
-<script src="turni-storico.js?v=202612231903"></script>
-<script src="turni-core.js?v=202612231903"></script>
-<script src="turni-manager.js?v=202612231903"></script>
-<script src="turni-vlh.js?v=202612231903"></script>
+<script src="icone.js?v=202612260101"></script>
+<script src="turni-storico.js?v=202612260101"></script>
+<script src="turni-core.js?v=202612260101"></script>
+<script src="turni-manager.js?v=202612260101"></script>
+<script src="turni-vlh.js?v=202612260101"></script>
 <!-- file con i dati reali del personale: esiste solo sul computer del manager, online non c'è (e l'app parte vuota) -->
 <script src="privato/turni-privato.js" onerror="this.remove()"></script>
-<script src="turni-data.js?v=202612231903"></script>
-<script src="turni-cloud-config.js?v=202612231903"></script>
-<script src="turni-cloud.js?v=202612231903"></script>
-<script src="turni-cripto.js?v=202612231903"></script>
-<script src="turni-scadenza.js?v=202612231903"></script>
-<script src="turni-modifiche.js?v=202612231903"></script>
-<script src="riepilogo.js?v=202612231903"></script>
-<script src="importa-personale.js?v=202612231903"></script>
-<script src="turni-sb.js?v=202612231903"></script>
-<script src="lineare-ufficiale.js?v=202612231903"></script>
+<script src="turni-data.js?v=202612260101"></script>
+<script src="turni-cloud-config.js?v=202612260101"></script>
+<script src="turni-cloud.js?v=202612260101"></script>
+<script src="turni-cripto.js?v=202612260101"></script>
+<script src="turni-scadenza.js?v=202612260101"></script>
+<script src="turni-modifiche.js?v=202612260101"></script>
+<script src="riepilogo.js?v=202612260101"></script>
+<script src="importa-personale.js?v=202612260101"></script>
+<script src="turni-sb.js?v=202612260101"></script>
+<script src="lineare-ufficiale.js?v=202612260101"></script>
 <script>
 'use strict';
 const T = window.Turni;
@@ -805,6 +805,7 @@ function syncFormazioni() {
   if (changed) save();
 }
 function render() {
+  setTimeout(estManager, 0); // estensione Checklist: i manager di oggi (solo se cambiano)
   if (ui.stale) return;
   try { if (!dragging()) dragReset(); } catch (e) { /* all'avvio le variabili dei trascinamenti non ci sono ancora */ }
   if (ui.locked) return renderGate();
@@ -2170,7 +2171,7 @@ function renderGiornaliero() {
     <button class="btn" onclick="ui.day=T.todayDay();render()">Oggi</button>
     <input type="date" value="${T.toIso(day)}" onchange="if(this.value){ui.day=T.toDay(this.value);render()}">`}
     <div class="seg"><button class="${byArea ? '' : 'on'}" onclick="ui.groupBy='ruolo';render()">Per ruolo</button><button class="${byArea ? 'on' : ''}" onclick="ui.groupBy='area';render()">Per area</button></div>
-    ${!puo ? '' : `<button class="btn" onclick="linAggiungi(${day})" title="Mette in turno una persona che oggi non c'era, per esempio chi viene a sostituire">+ Persona</button><button class="btn ${editing ? 'primary' : ''}" onclick="ui.dragEdit=!ui.dragEdit;render()" title="Sposta e allunga i turni trascinandoli (anche con il dito sul tablet)">${editing ? '✓ Fine modifica' : '✋ Modifica trascinando'}</button>`}
+    ${!puo ? '' : `<button class="btn ${editing ? 'primary' : ''}" onclick="ui.dragEdit=!ui.dragEdit;render()" title="Sposta e allunga i turni trascinandoli (anche con il dito sul tablet)">${editing ? '✓ Fine modifica' : '✋ Modifica trascinando'}</button>`}
     <div class="spacer"></div>
     ${compactOn() ? '' : `${VISTA ? '' : `<button class="btn" onclick="ui.ws=T.mondayOf(ui.day);go('turni')">Vai alla settimana</button>`}
     <button class="btn primary" onclick="window.print()">🖨 Stampa</button>`}
@@ -2187,6 +2188,7 @@ function renderGiornaliero() {
       <p class="small muted no-print">${!puo ? '' : 'Clicca una riga per modificare il turno o segnare chi è malato. '}I numeri in fondo sono le ore lavorate in ogni fascia oraria (es. 2 persone per mezz'ora = 1).</p>
     </div>
     <div class="dayside">
+      ${chkCard(day)}
       ${(() => { const fd = T.forecastDay((state.forecasts || {})[T.mondayOf(day)], T.dow(day) - 1);
         if (!fd || !(fd.sales || fd.gc || fd.crewHours)) return '';
         const im = evImpact(fd, T.toIso(day));
@@ -2216,6 +2218,97 @@ async function salvaPdf(day) {
   showModal(`<h3>✅ PDF salvato</h3><p>Il file <b>${esc(nome)}</b> è nella cartella <b>Download</b>.</p>
     <p class="muted small">Per mandarlo: apri la tua email, scegli i destinatari e allega il file. Con il pulsante qui sotto l'email si apre già con oggetto e testo.</p>
     <div class="actions"><button class="btn" onclick="closeModal()">Chiudi</button><a class="btn primary" style="text-decoration:none" href="mailto:?subject=${encodeURIComponent(ogg)}&body=${encodeURIComponent(corpo)}" onclick="setTimeout(closeModal, 300)">✉️ Scrivi l'email</a></div>`);
+}
+
+// ================= Estensione "Edison – Checklist Turno" (Chrome, Edge, Firefox…) =================
+// La checklist ufficiale resta su SmartBusiness. L'estensione, sul computer dove è installata, scrive turno e nome del
+// manager (Edison le manda i manager di oggi), imposta le fasce e rimanda qui le tabelle: a fine turno si scrivono i dati
+// reali e si prepara l'email. Le tabelle restano solo in questo browser (localStorage), non vanno online.
+const EST = { tabelle: [] };
+const estOn = () => !!document.documentElement.dataset.edisonEstensione;
+const estManda = (msg) => window.postMessage(Object.assign({ da: 'edison-app' }, msg), location.origin);
+/** Manager di apertura ('A') o di chiusura ('C') del giorno, dal lineare: prima il ruolo, se manca il primo che entra / l'ultimo che esce. */
+function checklistManager(day, turno) {
+  const l = (state.mgrShifts || []).filter((x) => x.day === day && mgrById(x.managerId));
+  if (!l.length) return null;
+  for (const r of (turno === 'A' ? ['A', 'AS', 'M2'] : ['C', 'C2'])) { const x = l.find((s) => mRoleOf(s) === r); if (x) return mgrById(x.managerId); }
+  const x = turno === 'A' ? l.reduce((a, b) => (b.start < a.start ? b : a)) : l.reduce((a, b) => (b.end > a.end ? b : a));
+  return mgrById(x.managerId);
+}
+const checklistNome = (m) => (m ? `${m.firstName || ''} ${m.lastName || ''}`.trim() : '');
+let estUltimo = '';
+function estManager() {
+  if (!estOn() || ui.locked) return;
+  const d = T.todayDay(), msg = { tipo: 'manager', iso: T.toIso(d), A: checklistNome(checklistManager(d, 'A')), C: checklistNome(checklistManager(d, 'C')), locale: state.config.storeName || '', fasce: state.config.checklistFasce || null };
+  const k = JSON.stringify(msg); if (k === estUltimo) return; estUltimo = k; estManda(msg);
+}
+window.addEventListener('message', (ev) => {
+  const d = ev.data;
+  if (ev.source !== window || ev.origin !== location.origin || !d || d.da !== 'edison-estensione') return;
+  if (d.tipo === 'pronta') { estUltimo = ''; estManager(); estManda({ tipo: 'chiedi' }); }
+  else if (d.tipo === 'tabelle') {
+    const loc = state.config.storeName || '';
+    EST.tabelle = (Array.isArray(d.lista) ? d.lista : []).filter((x) => x && x.fasce && (!x.locale || !loc || x.locale === loc));
+    if (ui.view === 'giornaliero') render();
+  }
+});
+const CHK_T = { A: 'Apertura', C: 'Chiusura' };
+const chkReali = (k) => { try { return JSON.parse(localStorage.getItem('edison-chk-reali:' + k) || '{}'); } catch (e) { return {}; } };
+const chkDi = (day) => EST.tabelle.filter((x) => x.iso === T.toIso(day)).sort((a, b) => (a.turno > b.turno ? 1 : -1));
+/** Righe da scrivere a mano a fine turno: Reale, Picco Real… e, negli indicatori, Real. */
+const chkDaScrivere = (r) => /^(reale?|picco real)/i.test(String(r[0] || '').trim());
+function chkCard(day) {
+  if (day !== T.todayDay() || !estOn()) return '';
+  const l = chkDi(day);
+  return `<div class="card print-hide no-print"><h3>✅ Checklist ed email</h3>${l.length ? l.map((x) => `<div style="margin:6px 0 10px">
+      <b>${CHK_T[x.turno] || x.turno}</b>${x.manager ? ` · ${esc(x.manager)}` : ''} <span class="muted small">(${x.fasce.length} fasce)</span>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="btn" onclick="chkReale('${esc(x.chiave)}')">✏️ Dati reali</button><button class="btn primary" onclick="chkEmail('${esc(x.chiave)}')">✉️ Prepara email</button></div></div>`).join('')
+    : '<p class="small muted" style="margin:0">Su SmartBusiness, nella Checklist Turno, premi <b>📋 Copia tabelle per email</b>: le tabelle arrivano qui.</p>'}</div>`;
+}
+const chkTrova = (k) => EST.tabelle.find((x) => x.chiave === k);
+// una sola tabella degli indicatori per l'email: il Trend è la media delle fasce (arrotondata), il resto come nella prima fascia
+const kpiMedia = (fasce) => {
+  const l = fasce.map((f) => f.kpi || []).filter((k) => k.length); if (!l.length) return [];
+  const num = (c) => { const v = parseFloat(String(c ?? '').replace(/\s/g, '').replace(',', '.')); return isNaN(v) ? null : v; };
+  const hdr = l[0].find((r) => r.length > 2 && String(r[0] || '').trim() === '') || [];
+  const tieni = (r) => (r.length === hdr.length ? r.filter((c, j) => j === 0 || String(hdr[j] || '').trim() !== '') : r);
+  return l[0].map((r, i) => (/^trend/i.test(String(r[0] || '').trim()) ? r.map((c, j) => {
+    if (j === 0) return c;
+    const v = l.map((k) => num((k[i] || [])[j])).filter((x) => x != null);
+    return v.length ? String(Math.round(v.reduce((a, b) => a + b, 0) / v.length)) : c;
+  }) : r.slice())).map(tieni);
+};
+function chkReale(k) {
+  const x = chkTrova(k); if (!x) return;
+  const rv = chkReali(k);
+  const tab = (righe, pre) => `<div style="overflow-x:auto"><table class="small" style="border-collapse:collapse;margin:4px 0 10px">${righe.map((r, i) => `<tr>${r.map((c, j) => {
+    const id = `${pre}-${i}-${j}`, scrivi = i > 0 && j > 0 && chkDaScrivere(r);
+    return `<td style="border:1px solid var(--line);padding:3px 6px;text-align:center;${i === 0 || j === 0 ? 'font-weight:600;background:var(--surface-2)' : ''}">${scrivi ? `<input data-k="${id}" value="${esc(rv[id] ?? (c === '0' || c === '0,00 €' ? '' : c))}" style="width:70px;text-align:center">` : esc(c)}</td>`; }).join('')}</tr>`).join('')}</table></div>`;
+  showModal(`<h3>✏️ Dati reali · ${CHK_T[x.turno] || ''}</h3><p class="small muted">Scrivi i numeri di MyStore nelle caselle bianche (righe Reale, Picco reale e Real).</p>
+    <div id="chk-form">${x.fasce.map((f, n) => tab(f.righe, 'f' + n)).join('')}${kpiMedia(x.fasce).length ? '<b class="small">Indicatori di performance</b> <span class="small muted">(Trend = media delle fasce)</span>' + tab(kpiMedia(x.fasce), 'k') : ''}</div>
+    <div class="actions"><button class="btn" onclick="closeModal()">Annulla</button><button class="btn primary" onclick="chkSalvaReali('${esc(k)}')">Salva</button></div>`);
+}
+function chkSalvaReali(k, zitto) {
+  const rv = {}; document.querySelectorAll('#chk-form input[data-k]').forEach((i) => { if (i.value.trim() !== '') rv[i.dataset.k] = i.value.trim(); });
+  try { localStorage.setItem('edison-chk-reali:' + k, JSON.stringify(rv)); } catch (e) { /* pieno */ }
+  if (!zitto) closeModal();
+}
+async function chkEmail(k) {
+  const x = chkTrova(k); if (!x) return;
+  const rv = chkReali(k);
+  const vale = (righe, pre) => righe.map((r, i) => r.map((c, j) => (i > 0 && j > 0 && chkDaScrivere(r) ? (rv[`${pre}-${i}-${j}`] ?? (c === '0' || c === '0,00 €' ? '' : c)) : c)));
+  const C = 'border:1px solid #999;padding:3px 7px;text-align:center', CP = 'border:1px solid #999;padding:1px 3px;text-align:center';
+  const tab = (righe, piccola) => `<table style="border-collapse:collapse;font-family:Calibri,Arial,sans-serif;font-size:${piccola ? 10 : 13}px;margin:0 0 ${piccola ? 4 : 6}px">${righe.map((r, i) => `<tr>${r.map((c, j) => `<td style="${piccola ? CP : C}${i === 0 || j === 0 ? ';font-weight:bold;background:#f2f2f2' : ''}">${esc(c)}</td>`).join('')}</tr>`).join('')}</table>`;
+  const kpi = kpiMedia(x.fasce);
+  const data = T.itDate(T.toDay(x.iso)), titolo = `Checklist ${CHK_T[x.turno] || ''} – ${state.config.storeName || ''} – ${data}`.replace(/ – –/, ' –');
+  const html = `<p style="font-family:Calibri,Arial,sans-serif"><b>${esc(titolo)}</b>${x.manager ? '<br>Manager: ' + esc(x.manager) : ''}</p>` +
+    `<table style="border-collapse:collapse"><tr><td style="vertical-align:top;padding:0 14px 0 0">${x.fasce.map((f, n) => tab(vale(f.righe, 'f' + n), true)).join('')}</td><td style="vertical-align:top">${kpi.length ? tab(vale(kpi, 'k')) : ''}</td></tr></table>`;
+  const testo = titolo + '\n\n' + x.fasce.map((f, n) => vale(f.righe, 'f' + n).map((r) => r.join('\t')).join('\n')).join('\n\n') + (kpi.length ? '\n\n' + vale(kpi, 'k').map((r) => r.join('\t')).join('\n') : '');
+  let ok = true;
+  try { await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([testo], { type: 'text/plain' }) })]); }
+  catch (e) { try { await navigator.clipboard.writeText(testo); } catch (e2) { ok = false; } }
+  showModal(`<h3>✉️ Email pronta</h3>${ok ? `<p>Ho copiato le tabelle. Apri una nuova email, <b>incolla</b> nel testo (Ctrl+V, sul Mac ⌘+V), allega i <b>PDF di MyStore</b>, scegli i destinatari e invia.</p>` : '<p>Copia non riuscita: riprova.</p>'}
+    <div class="actions"><button class="btn" onclick="closeModal()">Chiudi</button><a class="btn primary" style="text-decoration:none" href="mailto:?subject=${encodeURIComponent(titolo)}" onclick="setTimeout(closeModal, 300)">✉️ Apri l'email</a></div>`);
 }
 
 // ================= VLH (posizionamento del turno) =================
@@ -5084,21 +5177,6 @@ async function linUnisci(list) {
 function linCard(day) {
   const l = (state.linLog || []).filter((x) => x.iso === T.toIso(day)).slice().reverse();
   return l.length ? `<div class="card no-print" id="lin-card"><h3>✏️ Modifiche dei manager (${l.length})</h3>${l.map((x) => { const m = mgrById(x.by); return `<div class="small" style="padding:5px 0;border-top:1px solid var(--line)"><b>${m ? esc(T.fullName(m)) : 'Manager'}</b> <span class="muted">${fmtWhen(x.at)}</span><br>${x.txt.map(esc).join('<br>')}</div>`; }).join('')}</div>` : '';
-}
-/** Mette in turno una persona che quel giorno non c'è (es. chi viene a sostituire un malato). */
-function linAggiungi(day) {
-  if (!linPuo(day)) return;
-  const ctx = T.makeCtx(state, T.mondayOf(day)), on = new Set(ctx.shifts.filter((s) => s.day === day).map((s) => s.employeeId)), mOn = new Set((state.mgrShifts || []).filter((s) => s.day === day).map((s) => s.managerId));
-  const nota = (e) => { const a = T.absenceOn(ctx, e.id, day); return a ? ` (${T.absenceInfo(a.type).label.toLowerCase()})` : e.restDays && T.isRest(e, day) ? ' (riposo)' : ''; };
-  const crew = sortByName(ctx.employees.filter((e) => T.started(e, day) && !on.has(e.id))), mg = sortByName((state.managers || []).filter((m) => m.active !== false && !mOn.has(m.id)));
-  showModal(`<h3>+ Persona in turno</h3><div class="muted">${T.longDate(day)}</div>
-    <div class="form" style="margin-top:12px"><label class="f">Chi viene?<select id="lin-chi"><option value="">— scegli —</option>${crew.map((e) => `<option value="e${e.id}">${esc(T.fullName(e))}${nota(e)}</option>`).join('')}${mg.length ? `<optgroup label="Manager">${mg.map((m) => `<option value="m${m.id}">${esc(T.fullName(m))}${nota(m)}</option>`).join('')}</optgroup>` : ''}</select></label></div>
-    <div class="actions"><button class="btn" onclick="closeModal()">Annulla</button><button class="btn primary" onclick="linAggiungiVai(${day})">Avanti: orario</button></div>`);
-}
-function linAggiungiVai(day) {
-  const v = document.getElementById('lin-chi').value; if (!v) return;
-  if (v[0] === 'm') return openMgrDay(+v.slice(1), day);
-  openDay(+v.slice(1), day); if (!ui.draft.list.length) addDraftShift();
 }
 /** Apre la copia di lineare e VLH con l'accesso dell'app Edison salvato in questo browser. zitto = aggiornamento da solo. */
 function vistaStart(zitto) { return linDopo(() => vistaCarica(zitto === true)); }

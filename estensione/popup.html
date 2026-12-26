@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><title>Edison – Checklist Turno</title>
+<style>
+body{width:300px;margin:0;font:13px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;color:#222}
+.t{background:#1e5631;color:#ffcc00;font-weight:700;padding:10px 12px;font-size:14px}
+.c{padding:10px 12px}ol{padding-left:18px;margin:6px 0}li{margin:3px 0}
+.box{border:1px solid #ddd;border-radius:8px;padding:8px;margin:8px 0;background:#f7f7f7}
+.ok{color:#1e7a3a}.no{color:#b3261e}
+button{font:inherit;width:100%;margin-top:6px;padding:7px;border-radius:8px;border:1px solid #1e5631;background:#fff;color:#1e5631;cursor:pointer}
+button.p{background:#ffcc00;border-color:#e0b400;color:#222;font-weight:600}
+</style></head>
+<body><div class="t">💡 Edison · Checklist Turno <span id="ver" style="font-weight:400;font-size:11px;color:#fff"></span></div>
+<div class="c">
+  <div class="box" id="permesso" style="display:none;border-color:#e0b400;background:#fff8d6"><b>⚠️ L'estensione non ha il permesso di entrare nella checklist di SmartBusiness.</b><button class="p" id="consenti">Consenti accesso a SmartBusiness</button><div style="font-size:12px;margin-top:4px">Poi ricarica la pagina di SmartBusiness.</div></div>
+  <div class="box" id="stato">…</div>
+  <b>Come si usa</b>
+  <ol>
+    <li>Apri <b>Edison</b> nel <b>Giornaliero di oggi</b>: così arrivano i nomi dei manager.</li>
+    <li>Apri <b>SmartBusiness → Applicazioni → CheckList Turno</b>.</li>
+    <li>In alto a destra della checklist compare il riquadro <b>Edison · Checklist</b>: lì ci sono i pulsanti.</li>
+  </ol>
+    <button class="p" id="sb">Apri SmartBusiness</button>
+</div>
+<script src="popup.js"></script></body></html>
