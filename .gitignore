@@ -5,3 +5,4 @@ privato/
 
 # file cifrato da pubblicare (illeggibile senza password)
 !dati-cifrati.json
+!estensione/manifest.json

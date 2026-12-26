@@ -1,0 +1,56 @@
+{
+  "manifest_version": 3,
+  "name": "Edison – Checklist Turno",
+  "version": "1.1.2",
+  "description": "Aiuta a compilare la Checklist Turno di SmartBusiness con i dati di Edison e prepara le tabelle per l'email.",
+  "icons": {
+    "16": "icone/edison-16.png",
+    "48": "icone/edison-48.png",
+    "128": "icone/edison-128.png"
+  },
+  "permissions": [
+    "storage"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.smart-business.info/*"
+      ],
+      "js": [
+        "checklist.js"
+      ],
+      "all_frames": true,
+      "run_at": "document_idle",
+      "match_about_blank": true,
+      "match_origin_as_fallback": true
+    },
+    {
+      "matches": [
+        "https://matteofiorucci.github.io/pianificatore-turni/*",
+        "http://127.0.0.1/*",
+        "http://localhost/*"
+      ],
+      "js": [
+        "ponte-edison.js"
+      ],
+      "run_at": "document_start"
+    }
+  ],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "checklist-turno@edison-turni",
+      "strict_min_version": "115.0"
+    }
+  },
+  "action": {
+    "default_title": "Edison – Checklist Turno",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icone/edison-16.png",
+      "48": "icone/edison-48.png"
+    }
+  },
+  "host_permissions": [
+    "https://*.smart-business.info/*"
+  ]
+}
